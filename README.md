@@ -8,8 +8,8 @@ For my capstone I'm building a fraud detection model using real e-commerce trans
 - **Data:** 590,540 labeled card transactions. Only about 3.5% of them are fraud, and most of the 430+ columns are anonymized.
 - **Approach:** logistic regression, decision trees, random forests and gradient boosted trees (LightGBM), tuned with cross-validation on time-ordered folds, since a fraud model will always be scoring future data.
 - **Evaluation:** ROC AUC and PR-AUC, plus how much fraud gets caught when analysts only review the top 1%, 2% or 5% of transactions. The final model is scored once on held-out transactions it was never tuned on.
-- **Explanation:** SHAP values to show which features led to each flag. As a stretch goal, I'd like to add an LLM that turns those results into a plain-English explanation for an analyst.
-- **Status:** The final LightGBM model scored an AUC of 0.9205 on held-out transactions. Reviewing its top 1% caught 26% of all fraud, and about 9 of every 10 transactions it flagged were fraud. It scored 0.9154 on Kaggle's hidden test set, up from 0.8936 in Week 4. Explaining its flags with SHAP and an LLM is next.
+- **Explanation:** SHAP values show which features drive each score, and an LLM (Gemini) turns them into a short note a fraud analyst can read, with automatic checks that every note sticks to the facts.
+- **Status:** The final LightGBM model scores every transaction. On 118,108 held-out transactions it reached an AUC of 0.9205, and reviewing its top 2% caught 42% of all fraud with 72% precision. Its main blind spot is fraud without device or identity details. It scored 0.9154 on Kaggle's hidden test set. The final report is next.
 
 ## How to review this repo
 
@@ -21,16 +21,20 @@ Each week of the project has its own folder. Start with that week's README, whic
 | 4 | Tuning four model types on numerical features and the first Kaggle submission | [`week-4/README.md`](week-4/README.md) |
 | 5 | Testing which categorical levels are predictive, then retuning all four model types with them | [`week-5/README.md`](week-5/README.md) |
 | 6 | Frequency encoding and customer history features, then a one-time evaluation of the final model on held-out data | [`week-6/README.md`](week-6/README.md) |
+| 7 | Standard evaluation on every held-out transaction, SHAP explanations, error analysis and analyst notes written by Gemini | [`week-7/README.md`](week-7/README.md) |
 
 The Results table below summarizes every week in one place.
 
 ## The problem
 
-Fraud is rare in this data, so a model that predicts "not fraud" for every transaction would be 96.5% accurate without catching any fraud at all. Accuracy doesn't tell us much here. What matters is whether the model ranks transactions well, with the fraud near the top of the list, because that's the part a review team would look at.
+Fraud is rare in this data, so a model that predicts "not fraud" for every transaction would be 96.5% accurate without catching any fraud at all. Accuracy doesn't tell us much here.
 
-I'm measuring that in three ways:
-- **ROC AUC**, which shows how often a fraud transaction scores higher than a legitimate one.
-- **Fraud caught at a review budget**, meaning the share of all fraud found if analysts only review the top 1% (or 2%, or 5%) of transactions.
+The model gives **every** transaction a fraud score, and a threshold turns those scores into decisions: transactions scored above it are flagged. In practice, the threshold depends on how many transactions a fraud team can check by hand, which I call the **review budget**. Reviewing the top 1% of transactions by score is the same as choosing the threshold that flags 1%.
+
+I'm measuring the model in four ways:
+- **ROC AUC and PR-AUC**, which measure how well the model ranks all transactions, fraud above legitimate, across every possible threshold.
+- **Precision, recall and F1** at specific thresholds, including the default 0.5.
+- **Fraud caught at a review budget**, meaning the share of all fraud found if analysts review the top 1%, 2% or 5% of transactions.
 - **False alarms**, meaning how many legitimate customers get flagged along the way.
 
 ## Data
@@ -54,7 +58,7 @@ I haven't included the data in this repo because Kaggle's competition rules don'
 4. **Add categorical features.** I use chi-square tests to find which levels of each categorical column are most predictive, keep only those, and repeat the same four-model tuning.
 5. **Engineer card and customer features.** I add frequency encoding for columns with a lot of unique values, and approximate a customer from the card, billing region and account start day to describe each customer's earlier transactions. Each change is tested on its own with LightGBM.
 6. **Evaluate the final model once on held-out data.** The most recent 20% of training transactions is set aside, and the final model is scored on it once with every metric, simple baselines, confusion matrices and a check for change over time.
-7. **Explain the flagged transactions** with SHAP values, then add the LLM explanation layer.
+7. **Explain the model and its mistakes.** I report the standard results on every held-out transaction, use SHAP values to show what drives each score, find which kinds of fraud the model misses, and have Gemini turn each explanation into a short note for an analyst, with automatic checks on every note.
 
 ## Decisions
 
@@ -63,6 +67,7 @@ I haven't included the data in this repo because Kaggle's competition rules don'
 - **Categorical levels are chosen inside each fold.** The tests that pick which categorical levels to keep run on each fold's training rows only, so the validation rows never help choose the features they're scored on.
 - **The most recent 20% of training data is the final test set.** From Week 6 on, every decision uses the first three folds only, and the fourth fold is used once to score the final model. Kaggle's test labels are hidden, so its score is a secondary check. Weeks 4 and 5 tuned on all four folds, so Week 6's held-out number is the cleanest in the project.
 - **New features only use the past.** Frequency counts come from training rows only, and customer history only uses each customer's earlier transactions, with no labels.
+- **The LLM only rewrites facts it's given.** Gemini gets a transaction's score, decision and top SHAP reasons, never whether it was really fraud, and every note is checked automatically against those facts.
 
 ## Progress
 
@@ -77,6 +82,8 @@ I haven't included the data in this repo because Kaggle's competition rules don'
 | 5 | Submission from the best model with categorical levels | [`bm-fraud-categorical-submission.ipynb`](week-5/bm-fraud-categorical-submission.ipynb) |
 | 6 | Frequency encoding, customer history, class weighting and a small retune, tested on folds 1–3 | [`bm-fraud-feature-experiments.ipynb`](week-6/bm-fraud-feature-experiments.ipynb) |
 | 6 | One-time held-out evaluation of the final model, then the Kaggle submission | [`bm-fraud-final-evaluation.ipynb`](week-6/bm-fraud-final-evaluation.ipynb) |
+| 7 | Standard evaluation on every held-out transaction, SHAP explanations and error analysis | [`bm-fraud-explanations.ipynb`](week-7/bm-fraud-explanations.ipynb) |
+| 7 | Analyst notes written by Gemini from the SHAP explanations, with automatic checks | [`bm-fraud-llm-explanations.ipynb`](week-7/bm-fraud-llm-explanations.ipynb) |
 
 ## Results
 
@@ -110,6 +117,8 @@ The final model's results at each review budget on the held-out set:
 
 Each extra review catches less fraud. Going from 1% to 2% adds 649 fraud cases for 1,181 more reviews (55% of them fraud), while going from 2% to 5% adds 755 for 3,543 more (21%). For comparison, always predicting "not fraud" is 96.6% accurate but catches nothing, and a random 1% review catches 1.0% of fraud. The [Week 6 README](week-6/README.md) has the full evaluation.
 
+Week 7 added the standard view on all 118,108 held-out transactions. At the default 0.5 threshold, the model flags 1.5% of transactions with 82.9% precision and 36.0% recall. The best balance of precision and recall (F1 0.536) flags 2.2%, almost the same as a 2% review budget (F1 0.532). The model's main blind spot is fraud without device or identity details. Product type W makes up 45% of the fraud, but the model catches only 1.9% of it at a 1% budget and 13% at 2%. The [Week 7 README](week-7/README.md) has the SHAP explanations, the full error analysis and the analyst notes.
+
 ## Running the notebooks
 
 I run the notebooks on Kaggle because it attaches the dataset directly and gives about 30 GB of RAM, which helps since the merged data takes up several GB in memory.
@@ -118,6 +127,7 @@ I run the notebooks on Kaggle because it attaches the dataset directly and gives
 2. Click **Add Input** and add the *IEEE-CIS Fraud Detection* competition. You'll need to accept its rules first.
 3. Run all cells. The code reads the data from `/kaggle/input/competitions/ieee-fraud-detection`. For the longer notebooks, use **Save & Run All** instead: Week 4's tuning runs for about 80 minutes, Week 5's for about two hours, and Week 6's experiments for about an hour.
 4. To submit to Kaggle, open the saved version's **Output** tab and choose `submission.csv`. Week 6's evaluation notebook writes several CSVs, so make sure to pick the right one.
+5. The Week 7 LLM notebook needs three more things: the saved `bm-fraud-explanations` notebook added as an input (**Add Input → Your Work**), a Kaggle secret named `GEMINI_API_KEY`, and **Internet** turned on. Without a key, it reuses the saved notes in `llm_notes_cache.json` or falls back to a template.
 
 ## Repository contents
 
@@ -147,18 +157,31 @@ capstone-fraud-detection/
 │       ├── tuning_decision_tree.csv
 │       ├── tuning_random_forest.csv
 │       └── tuning_lightgbm.csv
-└── week-6/
-    ├── README.md                           Week 6 goals, decisions and results
-    ├── bm-fraud-feature-experiments.ipynb
-    ├── bm-fraud-final-evaluation.ipynb
-    └── results/                            experiment scores and every held-out result
-        ├── week6_experiments.csv
-        ├── final_held_out_metrics.csv
-        ├── final_confusion_by_budget.csv
-        ├── final_review_budget_curve.csv
-        ├── final_auc_by_week.csv
-        ├── final_feature_importance.csv
-        └── final_held_out_predictions.csv
+├── week-6/
+│   ├── README.md                           Week 6 goals, decisions and results
+│   ├── bm-fraud-feature-experiments.ipynb
+│   ├── bm-fraud-final-evaluation.ipynb
+│   └── results/                            experiment scores and every held-out result
+│       ├── week6_experiments.csv
+│       ├── final_held_out_metrics.csv
+│       ├── final_confusion_by_budget.csv
+│       ├── final_review_budget_curve.csv
+│       ├── final_auc_by_week.csv
+│       ├── final_feature_importance.csv
+│       └── final_held_out_predictions.csv
+└── week-7/
+    ├── README.md                           Week 7 goals, explanations, error analysis and analyst notes
+    ├── bm-fraud-explanations.ipynb
+    ├── bm-fraud-llm-explanations.ipynb
+    └── results/                            evaluation tables, SHAP importance, error analysis and the notes
+        ├── full_data_results.csv
+        ├── shap_importance.csv
+        ├── shap_importance_by_group.csv
+        ├── error_analysis.csv
+        ├── shap_examples.json
+        ├── analyst_notes_v1.csv
+        ├── analyst_notes.csv
+        └── llm_notes_cache.json
 ```
 
 - `week-3/bm-fraud-detection-exploratory.ipynb` loads and merges the data, then looks at class balance, train vs. test over time, transaction amounts, categories, identity coverage, missing values and V-column redundancy. It ends with a table of the technical challenges I found.
@@ -173,13 +196,18 @@ capstone-fraud-detection/
 - `week-6/bm-fraud-feature-experiments.ipynb` builds the frequency encoding and customer history features and runs ten LightGBM experiments on folds 1–3 to choose the final model.
 - `week-6/bm-fraud-final-evaluation.ipynb` scores the final model once on the held-out fold with every metric, the baselines, confusion matrices, the review budget curve and AUC by week, then writes the Kaggle submission.
 - `week-6/results/` backs up the Week 6 numbers, and its held-out predictions are the starting point for Week 7's error analysis.
+- `week-7/bm-fraud-explanations.ipynb` retrains the final model, reports precision, recall and F1 on every held-out transaction, explains the scores with SHAP values, finds which fraud the model misses, and saves 12 example transactions.
+- `week-7/bm-fraud-llm-explanations.ipynb` has Gemini write a short analyst note for each example, checks every note automatically, and compares two versions of the prompt.
+- `week-7/results/` backs up the Week 7 numbers and holds both versions of the notes.
 
 ## AI assistance
 
-I used Claude (Anthropic) to help draft the notebook code and this README. All of the results come from my own runs.
+I used Claude (Anthropic) to help draft the notebook code and this README. All of the results come from my own runs. Separately, the Week 7 analyst notes are written by Google's Gemini model as part of the project itself.
 
 ## Sources
 
 - [Kaggle: IEEE-CIS Fraud Detection](https://www.kaggle.com/competitions/ieee-fraud-detection)
 - [NVIDIA Developer Blog: Leveraging Machine Learning to Detect Fraud](https://developer.nvidia.com/blog/leveraging-machine-learning-to-detect-fraud-tips-to-developing-a-winning-kaggle-solution) (dataset size, fraud rate and the first-place team's techniques)
+- [Kaggle discussion: Data Description (Details and Discussion)](https://www.kaggle.com/competitions/ieee-fraud-detection/discussion/101203) (Vesta's description of the anonymized column families and how fraud was labeled)
+- [Lundberg and Lee, A Unified Approach to Interpreting Model Predictions (2017)](https://arxiv.org/abs/1705.07874) (SHAP values)
 

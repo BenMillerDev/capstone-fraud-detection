@@ -1,0 +1,1082 @@
+[
+  {
+    "transaction_id": 3469834,
+    "outcome": "fraud caught",
+    "is_fraud": 1,
+    "fraud_score": 0.8334,
+    "score_higher_than_share": 0.9918,
+    "flagged": true,
+    "review_budget": "1%",
+    "context": {
+      "amount": "$156.65",
+      "product_type": "C",
+      "card": "visa debit",
+      "device_type": "mobile",
+      "customer_earlier_transactions": 5
+    },
+    "raises_score": [
+      {
+        "label": "V45",
+        "meaning": "anonymized feature engineered by Vesta",
+        "value_text": "11",
+        "feature": "V45",
+        "impact_log_odds": 1.0425
+      },
+      {
+        "label": "C1",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "11",
+        "feature": "C1",
+        "impact_log_odds": 0.8604
+      },
+      {
+        "label": "C10",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "2",
+        "feature": "C10",
+        "impact_log_odds": 0.3958
+      },
+      {
+        "label": "C13",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "1",
+        "feature": "C13",
+        "impact_log_odds": 0.323
+      },
+      {
+        "label": "V44",
+        "meaning": "anonymized feature engineered by Vesta",
+        "value_text": "11",
+        "feature": "V44",
+        "impact_log_odds": 0.302
+      }
+    ],
+    "lowers_score": [
+      {
+        "label": "D4",
+        "meaning": "anonymized time gap in days, such as days since a previous transaction",
+        "value_text": "232",
+        "feature": "D4",
+        "impact_log_odds": -0.0767
+      },
+      {
+        "label": "D6",
+        "meaning": "anonymized time gap in days, such as days since a previous transaction",
+        "value_text": "232",
+        "feature": "D6",
+        "impact_log_odds": -0.0717
+      },
+      {
+        "label": "card6",
+        "meaning": "card type, debit or credit",
+        "value_text": "not credit",
+        "feature": "card6__credit",
+        "impact_log_odds": -0.0683
+      },
+      {
+        "label": "D12",
+        "meaning": "anonymized time gap in days, such as days since a previous transaction",
+        "value_text": "232",
+        "feature": "D12",
+        "impact_log_odds": -0.0668
+      },
+      {
+        "label": "card6",
+        "meaning": "card type, debit or credit",
+        "value_text": "a less common value",
+        "feature": "card6__other",
+        "impact_log_odds": -0.0424
+      }
+    ]
+  },
+  {
+    "transaction_id": 3515258,
+    "outcome": "fraud caught",
+    "is_fraud": 1,
+    "fraud_score": 0.7389,
+    "score_higher_than_share": 0.99,
+    "flagged": true,
+    "review_budget": "1%",
+    "context": {
+      "amount": "$49.66",
+      "product_type": "C",
+      "card": "mastercard credit",
+      "device_type": "desktop",
+      "customer_earlier_transactions": 0
+    },
+    "raises_score": [
+      {
+        "label": "C14",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "0",
+        "feature": "C14",
+        "impact_log_odds": 0.8543
+      },
+      {
+        "label": "C13",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "0",
+        "feature": "C13",
+        "impact_log_odds": 0.7424
+      },
+      {
+        "label": "id_05",
+        "meaning": "anonymized identity field (a device, browser or network detail)",
+        "value_text": "-23",
+        "feature": "id_05",
+        "impact_log_odds": 0.6041
+      },
+      {
+        "label": "card3",
+        "meaning": "payment card detail (anonymized code)",
+        "value_text": "equal to 185.0",
+        "feature": "card3__185.0",
+        "impact_log_odds": 0.253
+      },
+      {
+        "label": "addr2",
+        "meaning": "billing country (anonymized code)",
+        "value_text": "one of the common values the model tracks",
+        "feature": "addr2__other",
+        "impact_log_odds": 0.249
+      }
+    ],
+    "lowers_score": [
+      {
+        "label": "id_19",
+        "meaning": "anonymized identity field (a device, browser or network detail)",
+        "value_text": "a less common value",
+        "feature": "id_19__other",
+        "impact_log_odds": -0.1223
+      },
+      {
+        "label": "TransactionAmt",
+        "meaning": "transaction amount in USD",
+        "value_text": "49.66",
+        "feature": "TransactionAmt",
+        "impact_log_odds": -0.0817
+      },
+      {
+        "label": "V224",
+        "meaning": "anonymized feature engineered by Vesta",
+        "value_text": "2",
+        "feature": "V224",
+        "impact_log_odds": -0.0618
+      },
+      {
+        "label": "C1",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "2",
+        "feature": "C1",
+        "impact_log_odds": -0.0569
+      },
+      {
+        "label": "DeviceInfo",
+        "meaning": "device details",
+        "value_text": "one of the common values the model tracks",
+        "feature": "DeviceInfo__other",
+        "impact_log_odds": -0.0497
+      }
+    ]
+  },
+  {
+    "transaction_id": 3542117,
+    "outcome": "fraud caught",
+    "is_fraud": 1,
+    "fraud_score": 0.9537,
+    "score_higher_than_share": 0.9964,
+    "flagged": true,
+    "review_budget": "1%",
+    "context": {
+      "amount": "$119.03",
+      "product_type": "C",
+      "card": "mastercard credit",
+      "device_type": "mobile",
+      "customer_earlier_transactions": 0
+    },
+    "raises_score": [
+      {
+        "label": "C1",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "21",
+        "feature": "C1",
+        "impact_log_odds": 1.1729
+      },
+      {
+        "label": "V45",
+        "meaning": "anonymized feature engineered by Vesta",
+        "value_text": "32",
+        "feature": "V45",
+        "impact_log_odds": 0.9976
+      },
+      {
+        "label": "C12",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "14",
+        "feature": "C12",
+        "impact_log_odds": 0.5483
+      },
+      {
+        "label": "C4",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "9",
+        "feature": "C4",
+        "impact_log_odds": 0.4308
+      },
+      {
+        "label": "C11",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "14",
+        "feature": "C11",
+        "impact_log_odds": 0.413
+      }
+    ],
+    "lowers_score": [
+      {
+        "label": "D12",
+        "meaning": "anonymized time gap in days, such as days since a previous transaction",
+        "value_text": "493",
+        "feature": "D12",
+        "impact_log_odds": -0.1154
+      },
+      {
+        "label": "id_02",
+        "meaning": "anonymized identity field (a device, browser or network detail)",
+        "value_text": "515,134",
+        "feature": "id_02",
+        "impact_log_odds": -0.1032
+      },
+      {
+        "label": "D4",
+        "meaning": "anonymized time gap in days, such as days since a previous transaction",
+        "value_text": "493",
+        "feature": "D4",
+        "impact_log_odds": -0.0638
+      },
+      {
+        "label": "D6",
+        "meaning": "anonymized time gap in days, such as days since a previous transaction",
+        "value_text": "493",
+        "feature": "D6",
+        "impact_log_odds": -0.0573
+      },
+      {
+        "label": "card2",
+        "meaning": "payment card detail (anonymized code)",
+        "value_text": "one of the common values the model tracks",
+        "feature": "card2__other",
+        "impact_log_odds": -0.0509
+      }
+    ]
+  },
+  {
+    "transaction_id": 3554890,
+    "outcome": "fraud caught",
+    "is_fraud": 1,
+    "fraud_score": 0.9123,
+    "score_higher_than_share": 0.9943,
+    "flagged": true,
+    "review_budget": "1%",
+    "context": {
+      "amount": "$119.21",
+      "product_type": "C",
+      "card": "mastercard debit",
+      "device_type": "mobile",
+      "customer_earlier_transactions": 5
+    },
+    "raises_score": [
+      {
+        "label": "C1",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "15",
+        "feature": "C1",
+        "impact_log_odds": 1.1046
+      },
+      {
+        "label": "C11",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "6",
+        "feature": "C11",
+        "impact_log_odds": 0.3821
+      },
+      {
+        "label": "C8",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "8",
+        "feature": "C8",
+        "impact_log_odds": 0.3676
+      },
+      {
+        "label": "C13",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "2",
+        "feature": "C13",
+        "impact_log_odds": 0.3314
+      },
+      {
+        "label": "C4",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "4",
+        "feature": "C4",
+        "impact_log_odds": 0.3051
+      }
+    ],
+    "lowers_score": [
+      {
+        "label": "id_02",
+        "meaning": "anonymized identity field (a device, browser or network detail)",
+        "value_text": "928,686",
+        "feature": "id_02",
+        "impact_log_odds": -0.1012
+      },
+      {
+        "label": "customer_days_since_previous",
+        "meaning": "days since this customer's previous transaction",
+        "value_text": "0.029",
+        "feature": "customer_days_since_previous",
+        "impact_log_odds": -0.0815
+      },
+      {
+        "label": "card6",
+        "meaning": "card type, debit or credit",
+        "value_text": "not credit",
+        "feature": "card6__credit",
+        "impact_log_odds": -0.0623
+      },
+      {
+        "label": "card1",
+        "meaning": "payment card detail (anonymized code)",
+        "value_text": "a less common value",
+        "feature": "card1__other",
+        "impact_log_odds": -0.0376
+      },
+      {
+        "label": "id_31",
+        "meaning": "anonymized identity field (a device, browser or network detail)",
+        "value_text": "a less common value",
+        "feature": "id_31__other",
+        "impact_log_odds": -0.0375
+      }
+    ]
+  },
+  {
+    "transaction_id": 3468555,
+    "outcome": "fraud missed",
+    "is_fraud": 1,
+    "fraud_score": 0.0688,
+    "score_higher_than_share": 0.9305,
+    "flagged": false,
+    "review_budget": "1%",
+    "context": {
+      "amount": "$59.00",
+      "product_type": "W",
+      "card": "visa credit",
+      "device_type": "missing",
+      "customer_earlier_transactions": 2
+    },
+    "raises_score": [
+      {
+        "label": "V294",
+        "meaning": "anonymized feature engineered by Vesta",
+        "value_text": "1",
+        "feature": "V294",
+        "impact_log_odds": 0.2917
+      },
+      {
+        "label": "C13",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "1",
+        "feature": "C13",
+        "impact_log_odds": 0.2434
+      },
+      {
+        "label": "V281",
+        "meaning": "anonymized feature engineered by Vesta",
+        "value_text": "2",
+        "feature": "V281",
+        "impact_log_odds": 0.2195
+      },
+      {
+        "label": "card6",
+        "meaning": "card type, debit or credit",
+        "value_text": "equal to credit",
+        "feature": "card6__credit",
+        "impact_log_odds": 0.2083
+      },
+      {
+        "label": "D2",
+        "meaning": "anonymized time gap in days, such as days since a previous transaction",
+        "value_text": "0",
+        "feature": "D2",
+        "impact_log_odds": 0.1997
+      }
+    ],
+    "lowers_score": [
+      {
+        "label": "V86",
+        "meaning": "anonymized feature engineered by Vesta",
+        "value_text": "2",
+        "feature": "V86",
+        "impact_log_odds": -0.1279
+      },
+      {
+        "label": "TransactionAmt",
+        "meaning": "transaction amount in USD",
+        "value_text": "59",
+        "feature": "TransactionAmt",
+        "impact_log_odds": -0.1149
+      },
+      {
+        "label": "C11",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "1",
+        "feature": "C11",
+        "impact_log_odds": -0.0753
+      },
+      {
+        "label": "C1",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "2",
+        "feature": "C1",
+        "impact_log_odds": -0.0677
+      },
+      {
+        "label": "M3",
+        "meaning": "match check, such as whether the name on the card matches the address",
+        "value_text": "equal to T",
+        "feature": "M3__T",
+        "impact_log_odds": -0.0573
+      }
+    ]
+  },
+  {
+    "transaction_id": 3483374,
+    "outcome": "fraud missed",
+    "is_fraud": 1,
+    "fraud_score": 0.0048,
+    "score_higher_than_share": 0.366,
+    "flagged": false,
+    "review_budget": "1%",
+    "context": {
+      "amount": "$36.50",
+      "product_type": "W",
+      "card": "visa debit",
+      "device_type": "missing",
+      "customer_earlier_transactions": 0
+    },
+    "raises_score": [
+      {
+        "label": "C13",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "1",
+        "feature": "C13",
+        "impact_log_odds": 0.1124
+      },
+      {
+        "label": "card1 frequency",
+        "meaning": "how common this card1 value (payment card detail (anonymized code)) is",
+        "value_text": "0.488% of training transactions",
+        "feature": "card1__frequency",
+        "impact_log_odds": 0.1058
+      },
+      {
+        "label": "V69",
+        "meaning": "anonymized feature engineered by Vesta",
+        "value_text": "0",
+        "feature": "V69",
+        "impact_log_odds": 0.0773
+      },
+      {
+        "label": "M4",
+        "meaning": "match check, such as whether the name on the card matches the address",
+        "value_text": "not missing",
+        "feature": "M4__missing",
+        "impact_log_odds": 0.0717
+      },
+      {
+        "label": "C5",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "0",
+        "feature": "C5",
+        "impact_log_odds": 0.0677
+      }
+    ],
+    "lowers_score": [
+      {
+        "label": "TransactionAmt",
+        "meaning": "transaction amount in USD",
+        "value_text": "36.50",
+        "feature": "TransactionAmt",
+        "impact_log_odds": -0.2615
+      },
+      {
+        "label": "card5",
+        "meaning": "payment card detail (anonymized code)",
+        "value_text": "equal to 166.0",
+        "feature": "card5__166.0",
+        "impact_log_odds": -0.2467
+      },
+      {
+        "label": "card6",
+        "meaning": "card type, debit or credit",
+        "value_text": "not credit",
+        "feature": "card6__credit",
+        "impact_log_odds": -0.1055
+      },
+      {
+        "label": "C11",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "1",
+        "feature": "C11",
+        "impact_log_odds": -0.0957
+      },
+      {
+        "label": "card5",
+        "meaning": "payment card detail (anonymized code)",
+        "value_text": "one of the common values the model tracks",
+        "feature": "card5__other",
+        "impact_log_odds": -0.0747
+      }
+    ]
+  },
+  {
+    "transaction_id": 3527932,
+    "outcome": "fraud missed",
+    "is_fraud": 1,
+    "fraud_score": 0.376,
+    "score_higher_than_share": 0.9816,
+    "flagged": false,
+    "review_budget": "1%",
+    "context": {
+      "amount": "$59.00",
+      "product_type": "W",
+      "card": "mastercard credit",
+      "device_type": "missing",
+      "customer_earlier_transactions": 3
+    },
+    "raises_score": [
+      {
+        "label": "V294",
+        "meaning": "anonymized feature engineered by Vesta",
+        "value_text": "2",
+        "feature": "V294",
+        "impact_log_odds": 0.4507
+      },
+      {
+        "label": "C13",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "1",
+        "feature": "C13",
+        "impact_log_odds": 0.3853
+      },
+      {
+        "label": "card6",
+        "meaning": "card type, debit or credit",
+        "value_text": "equal to credit",
+        "feature": "card6__credit",
+        "impact_log_odds": 0.3192
+      },
+      {
+        "label": "D2",
+        "meaning": "anonymized time gap in days, such as days since a previous transaction",
+        "value_text": "2",
+        "feature": "D2",
+        "impact_log_odds": 0.255
+      },
+      {
+        "label": "V281",
+        "meaning": "anonymized feature engineered by Vesta",
+        "value_text": "2",
+        "feature": "V281",
+        "impact_log_odds": 0.2363
+      }
+    ],
+    "lowers_score": [
+      {
+        "label": "TransactionAmt",
+        "meaning": "transaction amount in USD",
+        "value_text": "59",
+        "feature": "TransactionAmt",
+        "impact_log_odds": -0.1034
+      },
+      {
+        "label": "dist1",
+        "meaning": "distance between two locations, such as billing and shipping addresses",
+        "value_text": "5",
+        "feature": "dist1",
+        "impact_log_odds": -0.0927
+      },
+      {
+        "label": "card5",
+        "meaning": "payment card detail (anonymized code)",
+        "value_text": "one of the common values the model tracks",
+        "feature": "card5__other",
+        "impact_log_odds": -0.0742
+      },
+      {
+        "label": "C11",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "1",
+        "feature": "C11",
+        "impact_log_odds": -0.0736
+      },
+      {
+        "label": "card2",
+        "meaning": "payment card detail (anonymized code)",
+        "value_text": "one of the common values the model tracks",
+        "feature": "card2__other",
+        "impact_log_odds": -0.0513
+      }
+    ]
+  },
+  {
+    "transaction_id": 3545162,
+    "outcome": "fraud missed",
+    "is_fraud": 1,
+    "fraud_score": 0.005,
+    "score_higher_than_share": 0.3843,
+    "flagged": false,
+    "review_budget": "1%",
+    "context": {
+      "amount": "$57.95",
+      "product_type": "W",
+      "card": "visa debit",
+      "device_type": "missing",
+      "customer_earlier_transactions": 8
+    },
+    "raises_score": [
+      {
+        "label": "card1 frequency",
+        "meaning": "how common this card1 value (payment card detail (anonymized code)) is",
+        "value_text": "2.358% of training transactions",
+        "feature": "card1__frequency",
+        "impact_log_odds": 0.216
+      },
+      {
+        "label": "C9",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "58",
+        "feature": "C9",
+        "impact_log_odds": 0.1812
+      },
+      {
+        "label": "card2 frequency",
+        "meaning": "how common this card2 value (payment card detail (anonymized code)) is",
+        "value_text": "8.201% of training transactions",
+        "feature": "card2__frequency",
+        "impact_log_odds": 0.1456
+      },
+      {
+        "label": "C1",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "98",
+        "feature": "C1",
+        "impact_log_odds": 0.1306
+      },
+      {
+        "label": "C6",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "70",
+        "feature": "C6",
+        "impact_log_odds": 0.129
+      }
+    ],
+    "lowers_score": [
+      {
+        "label": "C13",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "420",
+        "feature": "C13",
+        "impact_log_odds": -0.4955
+      },
+      {
+        "label": "C14",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "88",
+        "feature": "C14",
+        "impact_log_odds": -0.2671
+      },
+      {
+        "label": "V69",
+        "meaning": "anonymized feature engineered by Vesta",
+        "value_text": "1",
+        "feature": "V69",
+        "impact_log_odds": -0.1894
+      },
+      {
+        "label": "C5",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "115",
+        "feature": "C5",
+        "impact_log_odds": -0.1786
+      },
+      {
+        "label": "V90",
+        "meaning": "anonymized feature engineered by Vesta",
+        "value_text": "1",
+        "feature": "V90",
+        "impact_log_odds": -0.1367
+      }
+    ]
+  },
+  {
+    "transaction_id": 3479311,
+    "outcome": "false alarm",
+    "is_fraud": 0,
+    "fraud_score": 0.9596,
+    "score_higher_than_share": 0.9967,
+    "flagged": true,
+    "review_budget": "1%",
+    "context": {
+      "amount": "$6.39",
+      "product_type": "C",
+      "card": "mastercard credit",
+      "device_type": "desktop",
+      "customer_earlier_transactions": 2
+    },
+    "raises_score": [
+      {
+        "label": "C1",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "41",
+        "feature": "C1",
+        "impact_log_odds": 0.9304
+      },
+      {
+        "label": "V187",
+        "meaning": "anonymized feature engineered by Vesta",
+        "value_text": "5",
+        "feature": "V187",
+        "impact_log_odds": 0.382
+      },
+      {
+        "label": "C8",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "7",
+        "feature": "C8",
+        "impact_log_odds": 0.3764
+      },
+      {
+        "label": "C4",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "9",
+        "feature": "C4",
+        "impact_log_odds": 0.3493
+      },
+      {
+        "label": "C12",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "12",
+        "feature": "C12",
+        "impact_log_odds": 0.3155
+      }
+    ],
+    "lowers_score": [
+      {
+        "label": "TransactionAmt",
+        "meaning": "transaction amount in USD",
+        "value_text": "6.39",
+        "feature": "TransactionAmt",
+        "impact_log_odds": -0.2925
+      },
+      {
+        "label": "V169",
+        "meaning": "anonymized feature engineered by Vesta",
+        "value_text": "4",
+        "feature": "V169",
+        "impact_log_odds": -0.1291
+      },
+      {
+        "label": "id_19",
+        "meaning": "anonymized identity field (a device, browser or network detail)",
+        "value_text": "equal to 153.0",
+        "feature": "id_19__153.0",
+        "impact_log_odds": -0.0886
+      },
+      {
+        "label": "V207",
+        "meaning": "anonymized feature engineered by Vesta",
+        "value_text": "6.39",
+        "feature": "V207",
+        "impact_log_odds": -0.0367
+      },
+      {
+        "label": "customer_prior_mean_amount",
+        "meaning": "this customer's average earlier transaction amount in USD",
+        "value_text": "6.39",
+        "feature": "customer_prior_mean_amount",
+        "impact_log_odds": -0.0325
+      }
+    ]
+  },
+  {
+    "transaction_id": 3521974,
+    "outcome": "false alarm",
+    "is_fraud": 0,
+    "fraud_score": 0.7802,
+    "score_higher_than_share": 0.9906,
+    "flagged": true,
+    "review_budget": "1%",
+    "context": {
+      "amount": "$40.08",
+      "product_type": "C",
+      "card": "visa credit",
+      "device_type": "desktop",
+      "customer_earlier_transactions": 0
+    },
+    "raises_score": [
+      {
+        "label": "C1",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "7",
+        "feature": "C1",
+        "impact_log_odds": 0.6754
+      },
+      {
+        "label": "C13",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "1",
+        "feature": "C13",
+        "impact_log_odds": 0.5854
+      },
+      {
+        "label": "V187",
+        "meaning": "anonymized feature engineered by Vesta",
+        "value_text": "4",
+        "feature": "V187",
+        "impact_log_odds": 0.5483
+      },
+      {
+        "label": "C11",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "4",
+        "feature": "C11",
+        "impact_log_odds": 0.436
+      },
+      {
+        "label": "V189",
+        "meaning": "anonymized feature engineered by Vesta",
+        "value_text": "3",
+        "feature": "V189",
+        "impact_log_odds": 0.363
+      }
+    ],
+    "lowers_score": [
+      {
+        "label": "D13",
+        "meaning": "anonymized time gap in days, such as days since a previous transaction",
+        "value_text": "8",
+        "feature": "D13",
+        "impact_log_odds": -0.3052
+      },
+      {
+        "label": "TransactionAmt",
+        "meaning": "transaction amount in USD",
+        "value_text": "40.08",
+        "feature": "TransactionAmt",
+        "impact_log_odds": -0.1852
+      },
+      {
+        "label": "V45",
+        "meaning": "anonymized feature engineered by Vesta",
+        "value_text": "1",
+        "feature": "V45",
+        "impact_log_odds": -0.0873
+      },
+      {
+        "label": "card3",
+        "meaning": "payment card detail (anonymized code)",
+        "value_text": "not 185.0",
+        "feature": "card3__185.0",
+        "impact_log_odds": -0.0805
+      },
+      {
+        "label": "DeviceInfo",
+        "meaning": "device details",
+        "value_text": "one of the common values the model tracks",
+        "feature": "DeviceInfo__other",
+        "impact_log_odds": -0.0356
+      }
+    ]
+  },
+  {
+    "transaction_id": 3545966,
+    "outcome": "false alarm",
+    "is_fraud": 0,
+    "fraud_score": 0.9123,
+    "score_higher_than_share": 0.9943,
+    "flagged": true,
+    "review_budget": "1%",
+    "context": {
+      "amount": "$9.47",
+      "product_type": "C",
+      "card": "mastercard credit",
+      "device_type": "mobile",
+      "customer_earlier_transactions": 1
+    },
+    "raises_score": [
+      {
+        "label": "C1",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "11",
+        "feature": "C1",
+        "impact_log_odds": 0.8651
+      },
+      {
+        "label": "C11",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "7",
+        "feature": "C11",
+        "impact_log_odds": 0.3845
+      },
+      {
+        "label": "C4",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "5",
+        "feature": "C4",
+        "impact_log_odds": 0.3699
+      },
+      {
+        "label": "C12",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "7",
+        "feature": "C12",
+        "impact_log_odds": 0.3577
+      },
+      {
+        "label": "C8",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "5",
+        "feature": "C8",
+        "impact_log_odds": 0.3175
+      }
+    ],
+    "lowers_score": [
+      {
+        "label": "TransactionAmt",
+        "meaning": "transaction amount in USD",
+        "value_text": "9.47",
+        "feature": "TransactionAmt",
+        "impact_log_odds": -0.1933
+      },
+      {
+        "label": "V207",
+        "meaning": "anonymized feature engineered by Vesta",
+        "value_text": "9.47",
+        "feature": "V207",
+        "impact_log_odds": -0.0568
+      },
+      {
+        "label": "card1",
+        "meaning": "payment card detail (anonymized code)",
+        "value_text": "a less common value",
+        "feature": "card1__other",
+        "impact_log_odds": -0.039
+      },
+      {
+        "label": "id_31",
+        "meaning": "anonymized identity field (a device, browser or network detail)",
+        "value_text": "a less common value",
+        "feature": "id_31__other",
+        "impact_log_odds": -0.0366
+      },
+      {
+        "label": "customer_prior_mean_amount",
+        "meaning": "this customer's average earlier transaction amount in USD",
+        "value_text": "9.47",
+        "feature": "customer_prior_mean_amount",
+        "impact_log_odds": -0.033
+      }
+    ]
+  },
+  {
+    "transaction_id": 3551695,
+    "outcome": "false alarm",
+    "is_fraud": 0,
+    "fraud_score": 0.8489,
+    "score_higher_than_share": 0.9922,
+    "flagged": true,
+    "review_budget": "1%",
+    "context": {
+      "amount": "$76.54",
+      "product_type": "C",
+      "card": "visa debit",
+      "device_type": "mobile",
+      "customer_earlier_transactions": 20
+    },
+    "raises_score": [
+      {
+        "label": "C1",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "8",
+        "feature": "C1",
+        "impact_log_odds": 0.6968
+      },
+      {
+        "label": "C13",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "1",
+        "feature": "C13",
+        "impact_log_odds": 0.6844
+      },
+      {
+        "label": "C11",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "6",
+        "feature": "C11",
+        "impact_log_odds": 0.4079
+      },
+      {
+        "label": "C4",
+        "meaning": "anonymized count, such as how many addresses are linked to the card",
+        "value_text": "3",
+        "feature": "C4",
+        "impact_log_odds": 0.3521
+      },
+      {
+        "label": "id_05",
+        "meaning": "anonymized identity field (a device, browser or network detail)",
+        "value_text": "-18",
+        "feature": "id_05",
+        "impact_log_odds": 0.3484
+      }
+    ],
+    "lowers_score": [
+      {
+        "label": "D3",
+        "meaning": "anonymized time gap in days, such as days since a previous transaction",
+        "value_text": "164",
+        "feature": "D3",
+        "impact_log_odds": -0.1468
+      },
+      {
+        "label": "D1",
+        "meaning": "anonymized time gap in days, such as days since a previous transaction",
+        "value_text": "164",
+        "feature": "D1",
+        "impact_log_odds": -0.1337
+      },
+      {
+        "label": "card6",
+        "meaning": "card type, debit or credit",
+        "value_text": "not credit",
+        "feature": "card6__credit",
+        "impact_log_odds": -0.0699
+      },
+      {
+        "label": "V283",
+        "meaning": "anonymized feature engineered by Vesta",
+        "value_text": "0",
+        "feature": "V283",
+        "impact_log_odds": -0.0468
+      },
+      {
+        "label": "card6",
+        "meaning": "card type, debit or credit",
+        "value_text": "a less common value",
+        "feature": "card6__other",
+        "impact_log_odds": -0.0363
+      }
+    ]
+  }
+]
