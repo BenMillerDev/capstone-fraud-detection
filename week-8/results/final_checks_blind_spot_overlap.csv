@@ -1,0 +1,4 @@
+product,identity,fraud_cases,caught,share_of_fraud,catch_rate
+other products,identity data,2219,1452,0.546013779527559,0.6543488057683642
+W,no identity data,1810,236,0.4453740157480315,0.13038674033149172
+other products,no identity data,35,22,0.00861220472440945,0.6285714285714286

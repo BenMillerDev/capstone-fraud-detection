@@ -45,7 +45,7 @@ The model gives every one of the 118,108 held-out transactions (4,064 of them fr
 
 | Decision rule | Flagged | Fraud caught | Fraud missed | False alarms | Precision | Recall | F1 | Accuracy |
 |---|---|---|---|---|---|---|---|---|
-| Default threshold (0.5) | 1,763 | 1,461 | 2,603 | 302 | 82.9% | 36.0% | 0.50 | 97.5% |
+| Default threshold (0.5) | 1,763 | 1,461 | 2,603 | 302 | 82.9% | 35.9% | 0.50 | 97.5% |
 | Review the top 1% | 1,182 | 1,061 | 3,003 | 121 | 89.8% | 26.1% | 0.40 | 97.4% |
 | Review the top 2% | 2,363 | 1,710 | 2,354 | 653 | 72.4% | 42.1% | 0.53 | 97.5% |
 | Review the top 5% | 5,906 | 2,465 | 1,599 | 3,441 | 41.7% | 60.7% | 0.49 | 95.7% |

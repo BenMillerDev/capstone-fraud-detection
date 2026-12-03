@@ -1,0 +1,794 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Card Fraud Detection Results</title>
+<meta name="description" content="A LightGBM fraud model on 590,540 card transactions: the models compared, how much fraud it catches at each review budget, where it falls short, and analyst notes written by Gemini.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: report header and TL;DR, then one section per question the project answers, then the analyst-notes explorer. */
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --sunk: #eff1f4;
+  --ink: #17191c;
+  --muted: #5d646e;
+  --line: #e2e5e9;
+  --grid: #e7e7e7;
+  --axis: #c2c2c2;
+  --accent: #3f3bc4;
+  --accent-soft: #e9e8fb;
+  --good: #1d7a4c;
+  --good-soft: #e1f2e8;
+  --bad: #b42318;
+  --bad-soft: #fbe5e2;
+  --series-1: #257de0;   /* LightGBM, and the 1% budget */
+  --series-2: #f47230;   /* random forest, and the 2% budget */
+  --series-3: #00b894;   /* decision tree */
+  --series-4: #f2a600;   /* logistic regression */
+  --raise: #ec4647;      /* pushes a score toward fraud */
+  --lower: #257de0;      /* pushes a score toward legitimate */
+  --font-display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Instrument Sans", "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111214; --surface: #1a1b1e; --sunk: #222327; --ink: #eef0f3; --muted: #9aa1ab; --line: #2e3035;
+    --grid: #303030; --axis: #474747; --accent: #a5b0fc; --accent-soft: #272a4d;
+    --good: #63d39a; --good-soft: #163325; --bad: #ff8b80; --bad-soft: #3d1a17;
+    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
+    --raise: #eb6263; --lower: #338ced;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111214; --surface: #1a1b1e; --sunk: #222327; --ink: #eef0f3; --muted: #9aa1ab; --line: #2e3035;
+  --grid: #303030; --axis: #474747; --accent: #a5b0fc; --accent-soft: #272a4d;
+  --good: #63d39a; --good-soft: #163325; --bad: #ff8b80; --bad-soft: #3d1a17;
+  --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
+  --raise: #eb6263; --lower: #338ced;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--font-body); -webkit-font-smoothing: antialiased; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+a { color: var(--accent); text-underline-offset: 2px; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+code, .mono { font-family: var(--font-mono); font-size: 0.86em; }
+.eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.num-cell, td.num, th.num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+
+/* ---------- header ---------- */
+header.top { padding-block: 48px 24px; display: grid; gap: 14px; }
+header.top h1 { font-size: clamp(30px, 5vw, 46px); line-height: 1.05; }
+header.top h1 .tint { color: var(--accent); }
+.links { display: flex; flex-wrap: wrap; gap: 8px 18px; font-weight: 500; }
+.tldr { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; display: grid; gap: 8px; max-width: 900px; }
+.tldr p { margin: 0; font-size: 16px; }
+
+/* ---------- headline numbers ---------- */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin-top: 18px; }
+.stat { background: var(--surface); padding: 16px 18px; display: grid; gap: 2px; align-content: start; }
+.stat .num { font-family: var(--font-display); font-size: 30px; font-weight: 700; line-height: 1.15; }
+.stat .num small { font-size: 15px; color: var(--muted); font-weight: 600; }
+.stat .label { font-weight: 600; }
+.stat .note { color: var(--muted); font-size: 13px; }
+
+section { padding-block: 44px 8px; }
+.section-head { display: grid; gap: 6px; margin-bottom: 16px; }
+.section-head h2 { font-size: 26px; }
+.section-head p { margin: 0; color: var(--muted); max-width: 76ch; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; min-width: 0; }
+.finding { margin: 14px 0 0; max-width: 80ch; }
+.finding b { font-weight: 600; }
+.stack { display: grid; gap: 16px; }
+.two-col { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 900px) { .two-col { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- charts ---------- */
+.chart { width: 100%; position: relative; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { font-family: var(--font-body); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.legend i.line { width: 16px; height: 2px; border-radius: 1px; }
+.chart-title { font-weight: 600; margin: 0 0 4px; }
+.chart-sub { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+.tip { position: fixed; z-index: 10; pointer-events: none; background: var(--ink); color: var(--bg); font-size: 12.5px; line-height: 1.45;
+  padding: 7px 10px; border-radius: 6px; max-width: 280px; box-shadow: 0 4px 14px rgb(0 0 0 / 0.18); opacity: 0; transition: opacity 80ms; }
+.tip.show { opacity: 1; }
+.tip b { font-weight: 600; }
+
+/* ---------- tables ---------- */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--sunk); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+tr.chosen td { background: var(--accent-soft); }
+tr.stage-row td { background: var(--sunk); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; color: var(--muted); }
+details.more { margin-top: 12px; }
+details.more > summary { cursor: pointer; font-size: 13.5px; font-weight: 500; color: var(--accent); width: fit-content; }
+details.more[open] > summary { margin-bottom: 10px; }
+
+/* ---------- chips and segmented controls ---------- */
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.chips, .seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip, .seg button { font: 500 13px var(--font-body); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.seg { background: var(--sunk); border-radius: 999px; padding: 3px; gap: 2px; }
+.seg button { border-color: transparent; background: transparent; }
+.seg button[aria-pressed="true"] { background: var(--surface); border-color: var(--line); box-shadow: 0 1px 2px rgb(0 0 0 / 0.06); }
+.tag { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 500; padding: 1px 8px; border-radius: 999px; background: var(--sunk); color: var(--muted); white-space: nowrap; }
+.tag.accent { background: var(--accent-soft); color: var(--accent); }
+.tag.good { background: var(--good-soft); color: var(--good); }
+.tag.bad { background: var(--bad-soft); color: var(--bad); }
+
+/* ---------- pipeline ---------- */
+.pipeline { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin-bottom: 18px; }
+.stage { flex: 1 1 150px; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-size: 13px; }
+.stage b { display: block; font-size: 13.5px; }
+.stage span { color: var(--muted); }
+.arrow { align-self: center; color: var(--muted); font-size: 16px; }
+@media (max-width: 760px) { .arrow { display: none; } }
+
+/* ---------- notes explorer ---------- */
+.explorer { display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 860px) { .explorer { grid-template-columns: minmax(0, 1fr); } }
+.case-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); max-height: 820px; overflow-y: auto; }
+@media (max-width: 860px) { .case-list { max-height: 320px; } }
+.case-list .group { position: sticky; top: 0; z-index: 1; background: var(--sunk); padding: 6px 14px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); }
+.case-btn { width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); cursor: pointer; padding: 10px 14px; display: grid; gap: 4px; color: var(--ink); font: inherit; }
+.case-btn:hover { background: var(--sunk); }
+.case-btn[aria-current="true"] { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+.case-btn .row1 { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.case-btn .tid { font-family: var(--font-mono); font-size: 12.5px; }
+.case-btn .score { font-weight: 600; font-variant-numeric: tabular-nums; }
+.case-btn .meta { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; color: var(--muted); }
+.detail { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; min-width: 0; }
+@media (max-width: 600px) { .detail { padding: 14px; } }
+.detail-head { display: grid; gap: 8px; }
+.detail-head h3 { font-size: 22px; line-height: 1.25; }
+.detail-head .context { color: var(--muted); font-size: 13.5px; }
+.block-title { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+.note-box { background: var(--sunk); border-radius: 8px; padding: 14px 16px; display: grid; gap: 10px; }
+.note-box p { margin: 0; font-size: 16px; }
+.note-box .meta { color: var(--muted); font-size: 13px; }
+.checks { display: flex; flex-wrap: wrap; gap: 6px; }
+.reveal { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.reveal button { font: 500 13px var(--font-body); color: var(--accent); background: var(--accent-soft); border: 0; border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+.outcome { font-size: 14px; }
+.facts td .meaning { display: block; color: var(--muted); font-size: 12px; }
+.facts td.push { width: 34%; min-width: 120px; }
+@media (max-width: 600px) { .facts td.push { width: 22%; min-width: 56px; } .facts th, .facts td { padding: 7px 8px; } }
+.facts .bar { height: 10px; border-radius: 0 4px 4px 0; }
+.facts .bar.raise { background: var(--raise); }
+.facts .bar.lower { background: var(--lower); }
+.facts tr.dir td { background: var(--sunk); font-size: 12px; font-weight: 600; color: var(--muted); }
+.later { font-size: 13px; color: var(--muted); }
+.versions { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.versions .card h3 { font-size: 16px; margin-bottom: 6px; }
+.versions .card p { margin: 0; font-size: 13.5px; color: var(--muted); }
+
+footer { padding-block: 44px 56px; color: var(--muted); font-size: 13px; display: grid; gap: 6px; }
+footer p { margin: 0; max-width: 90ch; }
+@media (prefers-reduced-motion: no-preference) { .case-btn, .chip, .seg button { transition: background-color 120ms ease; } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <div class="eyebrow">DSCI 598 Capstone · Maryville University · Ben Miller</div>
+    <h1>Card Fraud Detection <span class="tint">Under a Review Budget</span></h1>
+    <nav class="links" id="links"></nav>
+    <div class="tldr">
+      <div class="eyebrow">TL;DR</div>
+      <p id="tldr"></p>
+    </div>
+  </header>
+  <div class="stats" id="stats"></div>
+</div>
+
+<section class="wrap" id="models" aria-labelledby="models-title">
+  <div class="section-head">
+    <div class="eyebrow">Which model</div>
+    <h2 id="models-title">I tested four model types, and LightGBM won every round</h2>
+    <p>Each model type was tuned with cross-validation on time-ordered folds, so every model is always scored on transactions that came after the ones it learned from. The chart compares them on the same rows: the most recent 20% of the training data.</p>
+  </div>
+  <div class="card">
+    <div class="legend" id="model-legend"></div>
+    <div class="chart" id="model-chart"></div>
+  </div>
+  <p class="finding" id="model-finding"></p>
+  <details class="more">
+    <summary>Every model in one table</summary>
+    <div class="table-wrap" id="model-table"></div>
+  </details>
+  <details class="more">
+    <summary>How the final model was chosen (Week 6 experiments)</summary>
+    <p class="chart-sub">All runs are LightGBM, scored on folds 1–3 only. Fold 4 was kept aside until the very end.</p>
+    <div class="table-wrap" id="experiment-table"></div>
+  </details>
+</section>
+
+<section class="wrap" id="budget" aria-labelledby="budget-title">
+  <div class="section-head">
+    <div class="eyebrow">How well it works</div>
+    <h2 id="budget-title">Reviewing the top 2% catches 42% of the fraud</h2>
+    <p>The model gives every transaction a fraud score. A fraud team can only check so many by hand, so the real question is how much fraud ends up near the top of the list. These results are on 118,108 held-out transactions the model never saw while it was being chosen.</p>
+  </div>
+  <div class="stack">
+    <div class="card">
+      <p class="chart-title">Share of all fraud caught, by how many transactions are reviewed</p>
+      <div class="legend" id="curve-legend"></div>
+      <div class="chart" id="curve-chart"></div>
+    </div>
+    <div class="card">
+      <p class="chart-title">The same model at different thresholds</p>
+      <p class="chart-sub">A threshold is the score above which a transaction gets flagged. Reviewing the top 1% is the same as picking the threshold that flags 1%.</p>
+      <div class="table-wrap" id="threshold-table"></div>
+    </div>
+  </div>
+  <p class="finding" id="budget-finding"></p>
+</section>
+
+<section class="wrap" id="gaps" aria-labelledby="gaps-title">
+  <div class="section-head">
+    <div class="eyebrow">Where it falls short</div>
+    <h2 id="gaps-title">It rarely catches fraud that comes without device details</h2>
+    <p>The catch rate is the share of a group's fraud the model catches. Pick a way of grouping the held-out fraud to see which kinds the model misses.</p>
+  </div>
+  <div class="card">
+    <div class="toolbar"><div class="chips" id="gap-filters" role="group" aria-label="Group fraud by"></div></div>
+    <div class="legend" id="gap-legend"></div>
+    <div class="chart" id="gap-chart"></div>
+  </div>
+  <p class="finding" id="gap-finding"></p>
+</section>
+
+<section class="wrap" id="checks" aria-labelledby="checks-title" hidden>
+  <div class="section-head">
+    <div class="eyebrow">Checking the results</div>
+    <h2 id="checks-title">Two things that could have made the results misleading</h2>
+    <p>Before writing up, I checked whether the blind spot was really three problems or one, and whether the model's results depend on recognizing accounts that already had fraud. Vesta labeled later transactions on a reported account as fraud too, so that was worth ruling out.</p>
+  </div>
+  <div class="two-col" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr))">
+    <div class="card"><p class="chart-title">The blind spot is one group: product W</p><div id="check-overlap"></div></div>
+    <div class="card"><p class="chart-title">Accounts with earlier fraud don't inflate the results</p><div id="check-propagation"></div></div>
+  </div>
+</section>
+
+<section class="wrap" id="drivers" aria-labelledby="drivers-title">
+  <div class="section-head">
+    <div class="eyebrow">What drives the scores</div>
+    <h2 id="drivers-title">Vesta's features do most of the work, and mine add about a third</h2>
+    <p>SHAP values split each score into a push from every feature, toward fraud or toward legitimate. These are the average sizes of those pushes over 10,000 held-out transactions, grouped by where each feature came from.</p>
+  </div>
+  <div class="two-col">
+    <div class="card"><p class="chart-title">Share of total SHAP importance, by feature group</p><div class="chart" id="shap-chart"></div></div>
+    <div class="card"><p class="chart-title">The 10 features that move scores the most</p><div class="table-wrap" id="shap-table"></div></div>
+  </div>
+</section>
+
+<section class="wrap" id="notes" aria-labelledby="notes-title">
+  <div class="section-head">
+    <div class="eyebrow">Explaining a flag</div>
+    <h2 id="notes-title">Analyst notes written by Gemini</h2>
+    <p id="notes-intro"></p>
+  </div>
+  <div class="pipeline" aria-label="How a note is made">
+    <div class="stage"><b>Fraud score</b><span>from the final LightGBM model</span></div>
+    <div class="arrow" aria-hidden="true">→</div>
+    <div class="stage"><b>SHAP reasons</b><span>the 5 features that raised and lowered the score most</span></div>
+    <div class="arrow" aria-hidden="true">→</div>
+    <div class="stage"><b>Plain-language facts</b><span>each value next to its typical value, no true outcome</span></div>
+    <div class="arrow" aria-hidden="true">→</div>
+    <div class="stage"><b>Gemini</b><span id="llm-stage"></span></div>
+    <div class="arrow" aria-hidden="true">→</div>
+    <div class="stage"><b>Automatic checks</b><span>numbers, decision, wording, judgments, length</span></div>
+  </div>
+  <div class="toolbar">
+    <div class="chips" id="note-filters" role="group" aria-label="Which transactions"></div>
+    <div class="seg" id="note-version" role="group" aria-label="Which version of the note">
+      <button type="button" data-version="v2" aria-pressed="true">Version 2 (final)</button>
+      <button type="button" data-version="v1" aria-pressed="false">Version 1</button>
+      <button type="button" data-version="template" aria-pressed="false">Template</button>
+    </div>
+  </div>
+  <div class="explorer">
+    <ul class="case-list" id="case-list" aria-label="Example transactions"></ul>
+    <article class="detail" id="detail" aria-live="polite"></article>
+  </div>
+  <div class="section-head" style="margin-top:28px">
+    <h3 style="font-size:20px">What changed from version 1</h3>
+    <p>Every version 1 note passed the automatic checks, but reading them turned up problems the checks couldn't see. I fixed each one and added a check for it.</p>
+  </div>
+  <div class="versions" id="versions"></div>
+  <p class="finding" id="notes-finding"></p>
+</section>
+
+<footer class="wrap" id="footer"></footer>
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script type="application/json" id="page-data">{"built": "2026-12-03", "repo_url": "https://github.com/BenMillerDev/capstone-fraud-detection", "branch": "main", "report_url": "../../DSCI%20598%20Final%20Report.pdf", "llm": {"model": "gemini-3.5-flash-lite", "prompt_version": "v2"}, "summary": {"held_out_auc": 0.9205410483403699, "held_out_transactions": 118108, "held_out_fraud": 4064, "caught_2pct": 0.42076771653543305, "caught_2pct_count": 1710, "precision_2pct": 0.7236563690224291, "kaggle_private": 0.915436, "notes_passed": 12, "notes_total": 12}, "models": [{"stage": "Week 3", "stage_note": "Baselines, one split", "model_type": "logistic_regression", "features": "17 numerical columns", "last_auc": 0.7787, "cv_auc": null, "caught_1pct": null, "kaggle": null}, {"stage": "Week 3", "stage_note": "Baselines, one split", "model_type": "lightgbm", "features": "All 432 columns", "last_auc": 0.9227, "cv_auc": null, "caught_1pct": null, "kaggle": null}, {"stage": "Week 4", "stage_note": "Tuned on numerical features", "model_type": "lightgbm", "features": "272 numerical columns", "cv_auc": 0.8925670040580026, "last_auc": 0.8960118773745842, "caught_1pct": 0.2444414251296908, "kaggle": {"private": 0.893615, "public": 0.911546}}, {"stage": "Week 4", "stage_note": "Tuned on numerical features", "model_type": "random_forest", "features": "272 numerical columns", "cv_auc": 0.8690534429209534, "last_auc": 0.8663536693652844, "caught_1pct": 0.2342466626778137, "kaggle": null}, {"stage": "Week 4", "stage_note": "Tuned on numerical features", "model_type": "decision_tree", "features": "272 numerical columns", "cv_auc": 0.8350565451361187, "last_auc": 0.8377488616339404, "caught_1pct": 0.18502774251369092, "kaggle": null}, {"stage": "Week 4", "stage_note": "Tuned on numerical features", "model_type": "logistic_regression", "features": "272 numerical columns", "cv_auc": 0.8316740695192895, "last_auc": 0.8215772418581639, "caught_1pct": 0.15888552599439223, "kaggle": null}, {"stage": "Week 5", "stage_note": "+ predictive categorical levels", "model_type": "lightgbm", "features": "272 numerical + 301 categorical levels", "cv_auc": 0.9071203480511892, "last_auc": 0.9125953512434211, "caught_1pct": 0.2468499527263583, "kaggle": {"private": 0.908638, "public": 0.932572}}, {"stage": "Week 5", "stage_note": "+ predictive categorical levels", "model_type": "random_forest", "features": "272 numerical + 301 categorical levels", "cv_auc": 0.8824454347646262, "last_auc": 0.8856880262508157, "caught_1pct": 0.23621407582951265, "kaggle": null}, {"stage": "Week 5", "stage_note": "+ predictive categorical levels", "model_type": "decision_tree", "features": "272 numerical + 301 categorical levels", "cv_auc": 0.8390544127691232, "last_auc": 0.8353620922522791, "caught_1pct": 0.19344208196257448, "kaggle": null}, {"stage": "Week 5", "stage_note": "+ predictive categorical levels", "model_type": "logistic_regression", "features": "272 numerical + 301 categorical levels", "cv_auc": 0.8447183672677177, "last_auc": 0.8370504029716257, "caught_1pct": 0.17559653759769714, "kaggle": null}, {"stage": "Week 6", "stage_note": "Final model, tested once on held-out data", "model_type": "lightgbm", "features": "Week 5 + frequency encoding + customer history", "cv_auc": 0.9145673379210094, "last_auc": 0.9205410483403699, "caught_1pct": 0.26107283464566927, "kaggle": {"private": 0.915436, "public": 0.938138}, "final": true}], "model_types": {"lightgbm": "LightGBM", "random_forest": "Random forest", "decision_tree": "Decision tree", "logistic_regression": "Logistic regression"}, "experiments": [{"run": "F", "label": "+ both, best of 5 retuned settings", "auc": 0.9145673379210094, "pr_auc": 0.6061654329091565, "caught_1pct": 0.242993997374677, "caught_2pct": 0.420308351288211, "caught_5pct": 0.6119127809514828, "train_auc": 0.9895010763998424, "chosen": true}, {"run": "D", "label": "+ both", "auc": 0.912200052867682, "pr_auc": 0.5999516342899998, "caught_1pct": 0.2423846469347483, "caught_2pct": 0.418395574354966, "caught_5pct": 0.6042450365345321, "train_auc": 0.9906936156200028, "chosen": false}, {"run": "B", "label": "+ frequency encoding", "auc": 0.9120026301254032, "pr_auc": 0.6017329166557408, "caught_1pct": 0.2436549432572629, "caught_2pct": 0.4202216538897277, "caught_5pct": 0.6062493130328962, "train_auc": 0.9914370309319724, "chosen": false}, {"run": "E", "label": "+ both, with class weighting", "auc": 0.9058800961652052, "pr_auc": 0.5741303469005853, "caught_1pct": 0.2389928185271571, "caught_2pct": 0.4081250593251328, "caught_5pct": 0.5810768994936053, "train_auc": 0.9966918032570148, "chosen": false}, {"run": "A", "label": "Week 5's features", "auc": 0.905295346987112, "pr_auc": 0.5900399051554127, "caught_1pct": 0.2435033490419685, "caught_2pct": 0.4161986625906639, "caught_5pct": 0.5937688196618436, "train_auc": 0.9837743495873154, "chosen": false}, {"run": "C", "label": "+ customer history", "auc": 0.9050341802551068, "pr_auc": 0.5892984736768493, "caught_1pct": 0.2434974417495792, "caught_2pct": 0.4162229118903253, "caught_5pct": 0.5937375380114832, "train_auc": 0.9843928709093278, "chosen": false}], "thresholds": [{"decision_rule": "default threshold (0.5)", "threshold": 0.5, "flagged": 1763, "share_flagged": 0.014927015951502014, "fraud_caught": 1461, "fraud_missed": 2603, "false_alarms": 302, "correctly_passed": 113742, "precision": 0.8287010777084515, "recall": 0.359498031496063, "f1": 0.5014587266174704, "accuracy": 0.9754038676465607}, {"decision_rule": "review the top 1%", "threshold": 0.738355416565223, "flagged": 1182, "share_flagged": 0.01000778948081417, "fraud_caught": 1061, "fraud_missed": 3003, "false_alarms": 121, "correctly_passed": 113923, "precision": 0.8976311336717429, "recall": 0.26107283464566927, "f1": 0.4044986656500191, "accuracy": 0.9735496325397094}, {"decision_rule": "review the top 2%", "threshold": 0.33055776222869443, "flagged": 2363, "share_flagged": 0.020007112134656415, "fraud_caught": 1710, "fraud_missed": 2354, "false_alarms": 653, "correctly_passed": 113391, "precision": 0.7236563690224291, "recall": 0.42076771653543305, "f1": 0.5321300762408588, "accuracy": 0.9745402512954245}, {"decision_rule": "review the top 5%", "threshold": 0.10087398806619492, "flagged": 5906, "share_flagged": 0.05000508009618315, "fraud_caught": 2465, "fraud_missed": 1599, "false_alarms": 3441, "correctly_passed": 110603, "precision": 0.41737216390111753, "recall": 0.6065452755905512, "f1": 0.4944834503510531, "accuracy": 0.9573271920615031}, {"decision_rule": "best F1 (found after the fact)", "threshold": 0.2830835088347068, "flagged": 2645, "share_flagged": 0.022394757340738983, "fraud_caught": 1799, "fraud_missed": 2265, "false_alarms": 846, "correctly_passed": 113198, "precision": 0.6801512287334593, "recall": 0.44266732283464566, "f1": 0.5362945297361753, "accuracy": 0.9736597012903444}], "curve": [{"review_rate": 0.005, "model_fraud_caught": 0.1377952755905512, "model_precision": 0.9475465313028765, "random_fraud_caught": 0.005, "best_possible_fraud_caught": 0.14542322834645668}, {"review_rate": 0.01, "model_fraud_caught": 0.26107283464566927, "model_precision": 0.8976311336717429, "random_fraud_caught": 0.01, "best_possible_fraud_caught": 0.29084645669291337}, {"review_rate": 0.015, "model_fraud_caught": 0.359990157480315, "model_precision": 0.8256207674943566, "random_fraud_caught": 0.015, "best_possible_fraud_caught": 0.4360236220472441}, {"review_rate": 0.02, "model_fraud_caught": 0.42076771653543305, "model_precision": 0.7236563690224291, "random_fraud_caught": 0.02, "best_possible_fraud_caught": 0.5814468503937008}, {"review_rate": 0.025, "model_fraud_caught": 0.4611220472440945, "model_precision": 0.6346088723332205, "random_fraud_caught": 0.025, "best_possible_fraud_caught": 0.7266240157480315}, {"review_rate": 0.03, "model_fraud_caught": 0.49606299212598426, "model_precision": 0.5688487584650113, "random_fraud_caught": 0.03, "best_possible_fraud_caught": 0.8720472440944882}, {"review_rate": 0.035, "model_fraud_caught": 0.5302657480314961, "model_precision": 0.5212868892114175, "random_fraud_caught": 0.035, "best_possible_fraud_caught": 1.0}, {"review_rate": 0.04, "model_fraud_caught": 0.5583169291338582, "model_precision": 0.4802116402116402, "random_fraud_caught": 0.04, "best_possible_fraud_caught": 1.0}, {"review_rate": 0.045, "model_fraud_caught": 0.5846456692913385, "model_precision": 0.44703668861712137, "random_fraud_caught": 0.045, "best_possible_fraud_caught": 1.0}, {"review_rate": 0.05, "model_fraud_caught": 0.6065452755905512, "model_precision": 0.41737216390111753, "random_fraud_caught": 0.05, "best_possible_fraud_caught": 1.0}, {"review_rate": 0.055, "model_fraud_caught": 0.6279527559055118, "model_precision": 0.39285714285714285, "random_fraud_caught": 0.055, "best_possible_fraud_caught": 1.0}, {"review_rate": 0.06, "model_fraud_caught": 0.6432086614173228, "model_precision": 0.3688443629180189, "random_fraud_caught": 0.06, "best_possible_fraud_caught": 1.0}, {"review_rate": 0.065, "model_fraud_caught": 0.656988188976378, "model_precision": 0.34774680906486066, "random_fraud_caught": 0.065, "best_possible_fraud_caught": 1.0}, {"review_rate": 0.07, "model_fraud_caught": 0.6747047244094488, "model_precision": 0.3316400580551524, "random_fraud_caught": 0.07, "best_possible_fraud_caught": 1.0}, {"review_rate": 0.075, "model_fraud_caught": 0.68873031496063, "model_precision": 0.31594988147646463, "random_fraud_caught": 0.075, "best_possible_fraud_caught": 1.0}, {"review_rate": 0.08, "model_fraud_caught": 0.7042322834645669, "model_precision": 0.30288919462376973, "random_fraud_caught": 0.08, "best_possible_fraud_caught": 1.0}, {"review_rate": 0.085, "model_fraud_caught": 0.7138287401574803, "model_precision": 0.28894422310756973, "random_fraud_caught": 0.085, "best_possible_fraud_caught": 1.0}, {"review_rate": 0.09, "model_fraud_caught": 0.7266240157480315, "model_precision": 0.2777986829727187, "random_fraud_caught": 0.09, "best_possible_fraud_caught": 1.0}, {"review_rate": 0.095, "model_fraud_caught": 0.7359744094488189, "model_precision": 0.2665537830852865, "random_fraud_caught": 0.095, "best_possible_fraud_caught": 1.0}, {"review_rate": 0.1, "model_fraud_caught": 0.7455708661417323, "model_precision": 0.25654051308102616, "random_fraud_caught": 0.1, "best_possible_fraud_caught": 1.0}], "weekly_auc": [{"week": 1, "transactions": 18562, "fraud_rate": 0.03447904320655102, "auc": 0.9209206910501061}, {"week": 2, "transactions": 21476, "fraud_rate": 0.030871670702179176, "auc": 0.9287148600925906}, {"week": 3, "transactions": 19721, "fraud_rate": 0.028396125957101566, "auc": 0.9108422427997347}, {"week": 4, "transactions": 21096, "fraud_rate": 0.03512514220705347, "auc": 0.9166774900708113}, {"week": 5, "transactions": 19928, "fraud_rate": 0.03728422320353272, "auc": 0.9194970975740566}, {"week": 6, "transactions": 17325, "fraud_rate": 0.041385281385281386, "auc": 0.9242790690175025}], "errors": {"amount": [{"group": "$100-250", "fraud_cases": 939, "rate_1pct": 0.19169329073482427, "rate_2pct": 0.29073482428115016}, {"group": "$50-100", "fraud_cases": 938, "rate_1pct": 0.23560767590618337, "rate_2pct": 0.40085287846481876}, {"group": "$25-50", "fraud_cases": 894, "rate_1pct": 0.28635346756152125, "rate_2pct": 0.46868008948545864}, {"group": "under $25", "fraud_cases": 700, "rate_1pct": 0.4142857142857143, "rate_2pct": 0.6185714285714285}, {"group": "$250-500", "fraud_cases": 359, "rate_1pct": 0.2618384401114206, "rate_2pct": 0.38997214484679665}, {"group": "$500+", "fraud_cases": 234, "rate_1pct": 0.08547008547008547, "rate_2pct": 0.2948717948717949}], "product type": [{"group": "W", "fraud_cases": 1810, "rate_1pct": 0.019337016574585635, "rate_2pct": 0.13038674033149172}, {"group": "C", "fraud_cases": 1617, "rate_1pct": 0.48237476808905383, "rate_2pct": 0.696969696969697}, {"group": "R", "fraud_cases": 257, "rate_1pct": 0.5719844357976653, "rate_2pct": 0.7237354085603113}, {"group": "H", "fraud_cases": 197, "rate_1pct": 0.26903553299492383, "rate_2pct": 0.4873096446700508}, {"group": "S", "fraud_cases": 183, "rate_1pct": 0.25136612021857924, "rate_2pct": 0.3551912568306011}], "card network": [{"group": "visa", "fraud_cases": 2673, "rate_1pct": 0.24055368499812943, "rate_2pct": 0.40852974186307517}, {"group": "mastercard", "fraud_cases": 1230, "rate_1pct": 0.3089430894308943, "rate_2pct": 0.44308943089430897}, {"group": "discover", "fraud_cases": 113, "rate_1pct": 0.19469026548672566, "rate_2pct": 0.415929203539823}, {"group": "other (small groups)", "fraud_cases": 48, "rate_1pct": 0.3333333333333333, "rate_2pct": 0.5416666666666666}], "card type": [{"group": "debit", "fraud_cases": 2288, "rate_1pct": 0.20935314685314685, "rate_2pct": 0.34527972027972026}, {"group": "credit", "fraud_cases": 1761, "rate_1pct": 0.3276547416240772, "rate_2pct": 0.5173197047132311}, {"group": "missing", "fraud_cases": 15, "rate_1pct": 0.3333333333333333, "rate_2pct": 0.6}], "device type": [{"group": "missing", "fraud_cases": 1883, "rate_1pct": 0.02973977695167286, "rate_2pct": 0.1417950079660117}, {"group": "mobile", "fraud_cases": 1092, "rate_1pct": 0.423992673992674, "rate_2pct": 0.6172161172161172}, {"group": "desktop", "fraud_cases": 1089, "rate_1pct": 0.49770431588613406, "rate_2pct": 0.7061524334251607}], "identity data": [{"group": "available", "fraud_cases": 2219, "rate_1pct": 0.4565119423163587, "rate_2pct": 0.6543488057683642}, {"group": "not available", "fraud_cases": 1845, "rate_1pct": 0.026016260162601626, "rate_2pct": 0.13983739837398373}], "customer history": [{"group": "1-4 earlier", "fraud_cases": 1516, "rate_1pct": 0.25923482849604224, "rate_2pct": 0.39050131926121373}, {"group": "first transaction", "fraud_cases": 1114, "rate_1pct": 0.3393177737881508, "rate_2pct": 0.49371633752244165}, {"group": "5-19 earlier", "fraud_cases": 1011, "rate_1pct": 0.2294757665677547, "rate_2pct": 0.3847675568743818}, {"group": "20+ earlier", "fraud_cases": 404, "rate_1pct": 0.14108910891089108, "rate_2pct": 0.43316831683168316}, {"group": "no customer ID", "fraud_cases": 19, "rate_1pct": 0.05263157894736842, "rate_2pct": 0.21052631578947367}]}, "shap_groups": [{"group": "V: Vesta engineered", "features": 228, "share": 0.2934230448429736}, {"group": "categorical levels (Week 5)", "features": 348, "share": 0.2553549741610552}, {"group": "C: counts", "features": 14, "share": 0.18251476417446844}, {"group": "D: time gaps", "features": 15, "share": 0.1033568671987168}, {"group": "frequency encoding (Week 6)", "features": 7, "share": 0.07168447091806442}, {"group": "amount and identity flag", "features": 2, "share": 0.045887984391399184}, {"group": "customer history (Week 6)", "features": 4, "share": 0.02016984226903535}, {"group": "id_01-id_11: identity", "features": 11, "share": 0.015609036186922621}, {"group": "dist: distances", "features": 2, "share": 0.011999015857364471}], "shap_top": [{"feature": "TransactionAmt", "mean_abs_shap": 0.18150523362172552, "share": 0.045822694712085346, "group": "amount and identity flag"}, {"feature": "C13", "mean_abs_shap": 0.17602398508414058, "share": 0.04443890222650737, "group": "C: counts"}, {"feature": "V69", "mean_abs_shap": 0.10150005308491306, "share": 0.025624638215466417, "group": "V: Vesta engineered"}, {"feature": "C5", "mean_abs_shap": 0.09666724714327936, "share": 0.024404551131213183, "group": "C: counts"}, {"feature": "C14", "mean_abs_shap": 0.09271676777698078, "share": 0.023407215647512702, "group": "C: counts"}, {"feature": "card1__frequency", "mean_abs_shap": 0.09215195416450613, "share": 0.023264623165647442, "group": "frequency encoding (Week 6)"}, {"feature": "V294", "mean_abs_shap": 0.09004690152459142, "share": 0.022733182928101944, "group": "V: Vesta engineered"}, {"feature": "M4__missing", "mean_abs_shap": 0.08091022648437513, "share": 0.020426543815293196, "group": "categorical levels (Week 5)"}, {"feature": "card6__credit", "mean_abs_shap": 0.07794131722611772, "share": 0.019677014890675294, "group": "categorical levels (Week 5)"}, {"feature": "V90", "mean_abs_shap": 0.0778625902855413, "share": 0.01965713953781815, "group": "V: Vesta engineered"}], "notes": [{"transaction_id": 3469834, "outcome": "fraud caught", "fraud_score": 0.8334, "higher_than": 0.9918, "flagged": true, "review_budget": "1%", "context": {"amount": "$156.65", "product_type": "C", "card": "visa debit", "device_type": "mobile", "customer_earlier_transactions": 5}, "raises": [{"label": "V45", "meaning": "anonymized feature engineered by Vesta", "value_text": "11", "typical_text": "1", "feature": "V45", "impact_log_odds": 1.0425}, {"label": "C1", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "11", "typical_text": "1", "feature": "C1", "impact_log_odds": 0.8604}, {"label": "C10", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "2", "typical_text": "0", "feature": "C10", "impact_log_odds": 0.3958}, {"label": "C13", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "1", "typical_text": "2", "feature": "C13", "impact_log_odds": 0.323}, {"label": "V44", "meaning": "anonymized feature engineered by Vesta", "value_text": "11", "typical_text": "1", "feature": "V44", "impact_log_odds": 0.302}], "lowers": [{"label": "D4", "meaning": "anonymized time gap in days, such as days since a previous transaction", "value_text": "232", "typical_text": "24", "feature": "D4", "impact_log_odds": -0.0767}, {"label": "D6", "meaning": "anonymized time gap in days, such as days since a previous transaction", "value_text": "232", "typical_text": "0", "feature": "D6", "impact_log_odds": -0.0717}, {"label": "card6", "meaning": "card type, debit or credit", "value_text": "not credit", "typical_text": null, "feature": "card6__credit", "impact_log_odds": -0.0683}, {"label": "D12", "meaning": "anonymized time gap in days, such as days since a previous transaction", "value_text": "232", "typical_text": "0", "feature": "D12", "impact_log_odds": -0.0668}, {"label": "card6", "meaning": "card type, debit or credit", "value_text": "grouped as 'other' (not one of the values the model tracks separately)", "typical_text": null, "feature": "card6__other", "impact_log_odds": -0.0424}], "v2": {"note": "The decision is flagged for review with a fraud score of 83.3%. This score was raised primarily because anonymized feature V45 is 11, anonymized count C1 is 11, and anonymized count C10 is 2. Conversely, the score was lowered because anonymized time gap D4 is 232.", "words": 46, "checks": [{"label": "Numbers from the facts", "passed": true}, {"label": "Decision stated correctly", "passed": true}, {"label": "No banned wording", "passed": true}, {"label": "No unsupported judgments", "passed": true}, {"label": "One paragraph", "passed": true}, {"label": "Under 100 words", "passed": true}]}, "v1": {"note": "This transaction was flagged for review with a fraud score of 83.3%, which is higher than 99.2% of transactions. The score was mainly raised by high values in the anonymized feature V45 and the anonymized count C1. The score was lowered most significantly by large values in the anonymized time gap feature D4 and the card type card6 not being credit. Please note that this score is a risk estimate and not proof of fraud.", "words": 75, "checks": [{"label": "Numbers from the facts", "passed": true}, {"label": "Decision stated correctly", "passed": true}, {"label": "No banned wording", "passed": true}, {"label": "Under 100 words", "passed": true}], "later_checks": [{"label": "No unsupported judgments", "passed": false, "found": ["high", "large"]}, {"label": "One paragraph", "passed": true, "found": []}, {"label": "No banned wording", "passed": false, "found": ["disclaimer"]}]}, "template": "Flagged for review: fraud score 83.3%, higher than 99.2% of transactions. Main factors raising the score: V45 (11, typical 1), C1 (11, typical 1), C10 (2, typical 0). Main factor lowering it: D4 (232, typical 24)."}, {"transaction_id": 3515258, "outcome": "fraud caught", "fraud_score": 0.7389, "higher_than": 0.99, "flagged": true, "review_budget": "1%", "context": {"amount": "$49.66", "product_type": "C", "card": "mastercard credit", "device_type": "desktop", "customer_earlier_transactions": 0}, "raises": [{"label": "C14", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "0", "typical_text": "1", "feature": "C14", "impact_log_odds": 0.8543}, {"label": "C13", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "0", "typical_text": "2", "feature": "C13", "impact_log_odds": 0.7424}, {"label": "id_05", "meaning": "anonymized identity field (a device, browser or network detail)", "value_text": "-23", "typical_text": "0", "feature": "id_05", "impact_log_odds": 0.6041}, {"label": "card3", "meaning": "payment card detail (anonymized code)", "value_text": "equal to 185.0", "typical_text": null, "feature": "card3__185.0", "impact_log_odds": 0.253}, {"label": "addr2", "meaning": "billing country (anonymized code)", "value_text": "one of the values the model tracks separately", "typical_text": null, "feature": "addr2__other", "impact_log_odds": 0.249}], "lowers": [{"label": "id_19", "meaning": "anonymized identity field (a device, browser or network detail)", "value_text": "grouped as 'other' (not one of the values the model tracks separately)", "typical_text": null, "feature": "id_19__other", "impact_log_odds": -0.1223}, {"label": "TransactionAmt", "meaning": "transaction amount in USD", "value_text": "49.66", "typical_text": "68.97", "feature": "TransactionAmt", "impact_log_odds": -0.0817}, {"label": "V224", "meaning": "anonymized feature engineered by Vesta", "value_text": "2", "typical_text": "0", "feature": "V224", "impact_log_odds": -0.0618}, {"label": "C1", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "2", "typical_text": "1", "feature": "C1", "impact_log_odds": -0.0569}, {"label": "DeviceInfo", "meaning": "device details", "value_text": "one of the values the model tracks separately", "typical_text": null, "feature": "DeviceInfo__other", "impact_log_odds": -0.0497}], "v2": {"note": "This transaction was flagged for review with a fraud score of 73.9%, which is higher than 99.0% of transactions. The score was raised because C14 had a value of 0, which is lower than the typical value of 1, C13 had a value of 0, which is lower than the typical value of 2, and id_05 had a value of -23, which is lower than the typical value of 0. Lowering the score was the transaction amount, with a value of $49.66, which is lower than the typical value of $68.97.", "words": 91, "checks": [{"label": "Numbers from the facts", "passed": true}, {"label": "Decision stated correctly", "passed": true}, {"label": "No banned wording", "passed": true}, {"label": "No unsupported judgments", "passed": true}, {"label": "One paragraph", "passed": true}, {"label": "Under 100 words", "passed": true}]}, "v1": {"note": "This transaction was flagged for review with a fraud score of 73.9%, which is higher than 99.0% of transactions. The score was driven up mainly by the anonymized counts C14 and C13 both being 0, alongside the anonymized identity field id_05 being -23. Conversely, the score was lowered most strongly by the anonymized identity field id_19 having a less common value. This score represents a risk estimate rather than proof of fraud.", "words": 72, "checks": [{"label": "Numbers from the facts", "passed": true}, {"label": "Decision stated correctly", "passed": true}, {"label": "No banned wording", "passed": true}, {"label": "Under 100 words", "passed": true}], "later_checks": [{"label": "No unsupported judgments", "passed": true, "found": []}, {"label": "One paragraph", "passed": true, "found": []}, {"label": "No banned wording", "passed": false, "found": ["disclaimer"]}]}, "template": "Flagged for review: fraud score 73.9%, higher than 99.0% of transactions. Main factors raising the score: C14 (0, typical 1), C13 (0, typical 2), id_05 (-23, typical 0). Main factor lowering it: id_19 (grouped as 'other' (not one of the values the model tracks separately))."}, {"transaction_id": 3542117, "outcome": "fraud caught", "fraud_score": 0.9537, "higher_than": 0.9964, "flagged": true, "review_budget": "1%", "context": {"amount": "$119.03", "product_type": "C", "card": "mastercard credit", "device_type": "mobile", "customer_earlier_transactions": 0}, "raises": [{"label": "C1", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "21", "typical_text": "1", "feature": "C1", "impact_log_odds": 1.1729}, {"label": "V45", "meaning": "anonymized feature engineered by Vesta", "value_text": "32", "typical_text": "1", "feature": "V45", "impact_log_odds": 0.9976}, {"label": "C12", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "14", "typical_text": "0", "feature": "C12", "impact_log_odds": 0.5483}, {"label": "C4", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "9", "typical_text": "0", "feature": "C4", "impact_log_odds": 0.4308}, {"label": "C11", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "14", "typical_text": "1", "feature": "C11", "impact_log_odds": 0.413}], "lowers": [{"label": "D12", "meaning": "anonymized time gap in days, such as days since a previous transaction", "value_text": "493", "typical_text": "0", "feature": "D12", "impact_log_odds": -0.1154}, {"label": "id_02", "meaning": "anonymized identity field (a device, browser or network detail)", "value_text": "515,134", "typical_text": "122,895", "feature": "id_02", "impact_log_odds": -0.1032}, {"label": "D4", "meaning": "anonymized time gap in days, such as days since a previous transaction", "value_text": "493", "typical_text": "24", "feature": "D4", "impact_log_odds": -0.0638}, {"label": "D6", "meaning": "anonymized time gap in days, such as days since a previous transaction", "value_text": "493", "typical_text": "0", "feature": "D6", "impact_log_odds": -0.0573}, {"label": "card2", "meaning": "payment card detail (anonymized code)", "value_text": "one of the values the model tracks separately", "typical_text": null, "feature": "card2__other", "impact_log_odds": -0.0509}], "v2": {"note": "This transaction was flagged for review with a fraud score of 95.4%. The score was raised by C1 (anonymized count, such as how many addresses are linked to the card) with a value of 21, which is higher than typical, and V45 (anonymized feature engineered by Vesta) with a value of 32, which is higher than typical. The score was lowered by D12 (anonymized time gap in days, such as days since a previous transaction) with a value of 493.", "words": 80, "checks": [{"label": "Numbers from the facts", "passed": true}, {"label": "Decision stated correctly", "passed": true}, {"label": "No banned wording", "passed": true}, {"label": "No unsupported judgments", "passed": true}, {"label": "One paragraph", "passed": true}, {"label": "Under 100 words", "passed": true}]}, "v1": {"note": "This transaction was flagged for review with a fraud score of 95.4%, higher than 99.6% of transactions. The score was mainly driven up by the high values of anonymized count feature C1 and anonymized feature V45. The strongest factor lowering the risk estimate was the large time gap in days from the anonymized feature D12. This score is a risk estimate and not proof of fraud.", "words": 66, "checks": [{"label": "Numbers from the facts", "passed": true}, {"label": "Decision stated correctly", "passed": true}, {"label": "No banned wording", "passed": true}, {"label": "Under 100 words", "passed": true}], "later_checks": [{"label": "No unsupported judgments", "passed": false, "found": ["high", "large"]}, {"label": "One paragraph", "passed": true, "found": []}, {"label": "No banned wording", "passed": false, "found": ["disclaimer"]}]}, "template": "Flagged for review: fraud score 95.4%, higher than 99.6% of transactions. Main factors raising the score: C1 (21, typical 1), V45 (32, typical 1), C12 (14, typical 0). Main factor lowering it: D12 (493, typical 0)."}, {"transaction_id": 3554890, "outcome": "fraud caught", "fraud_score": 0.9123, "higher_than": 0.9943, "flagged": true, "review_budget": "1%", "context": {"amount": "$119.21", "product_type": "C", "card": "mastercard debit", "device_type": "mobile", "customer_earlier_transactions": 5}, "raises": [{"label": "C1", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "15", "typical_text": "1", "feature": "C1", "impact_log_odds": 1.1046}, {"label": "C11", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "6", "typical_text": "1", "feature": "C11", "impact_log_odds": 0.3821}, {"label": "C8", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "8", "typical_text": "0", "feature": "C8", "impact_log_odds": 0.3676}, {"label": "C13", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "2", "typical_text": "2", "feature": "C13", "impact_log_odds": 0.3314}, {"label": "C4", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "4", "typical_text": "0", "feature": "C4", "impact_log_odds": 0.3051}], "lowers": [{"label": "id_02", "meaning": "anonymized identity field (a device, browser or network detail)", "value_text": "928,686", "typical_text": "122,895", "feature": "id_02", "impact_log_odds": -0.1012}, {"label": "customer_days_since_previous", "meaning": "days since this customer's previous transaction", "value_text": "0.029", "typical_text": "1.54", "feature": "customer_days_since_previous", "impact_log_odds": -0.0815}, {"label": "card6", "meaning": "card type, debit or credit", "value_text": "not credit", "typical_text": null, "feature": "card6__credit", "impact_log_odds": -0.0623}, {"label": "card1", "meaning": "payment card detail (anonymized code)", "value_text": "grouped as 'other' (not one of the values the model tracks separately)", "typical_text": null, "feature": "card1__other", "impact_log_odds": -0.0376}, {"label": "id_31", "meaning": "anonymized identity field (a device, browser or network detail)", "value_text": "grouped as 'other' (not one of the values the model tracks separately)", "typical_text": null, "feature": "id_31__other", "impact_log_odds": -0.0375}], "v2": {"note": "This transaction was flagged for review with a fraud score of 91.2%. The score was raised because C1 had a value of 15, which is higher than typical, C11 had a value of 6, which is higher than typical, and C8 had a value of 8, which is higher than typical. Conversely, the score was lowered because id_02 (anonymized identity field) had a value of 928,686, which is higher than typical.", "words": 71, "checks": [{"label": "Numbers from the facts", "passed": true}, {"label": "Decision stated correctly", "passed": true}, {"label": "No banned wording", "passed": true}, {"label": "No unsupported judgments", "passed": true}, {"label": "One paragraph", "passed": true}, {"label": "Under 100 words", "passed": true}]}, "v1": {"note": "This transaction is flagged for review with a fraud score of 91.2%, higher than 99.4% of transactions. The score is raised primarily by high values in anonymized counts C1 and C11. It is lowered most strongly by the value in anonymized identity field id_02. This risk estimate is not proof of fraud.", "words": 52, "checks": [{"label": "Numbers from the facts", "passed": true}, {"label": "Decision stated correctly", "passed": true}, {"label": "No banned wording", "passed": true}, {"label": "Under 100 words", "passed": true}], "later_checks": [{"label": "No unsupported judgments", "passed": false, "found": ["high"]}, {"label": "One paragraph", "passed": true, "found": []}, {"label": "No banned wording", "passed": false, "found": ["disclaimer"]}]}, "template": "Flagged for review: fraud score 91.2%, higher than 99.4% of transactions. Main factors raising the score: C1 (15, typical 1), C11 (6, typical 1), C8 (8, typical 0). Main factor lowering it: id_02 (928,686, typical 122,895)."}, {"transaction_id": 3468555, "outcome": "fraud missed", "fraud_score": 0.0688, "higher_than": 0.9305, "flagged": false, "review_budget": "1%", "context": {"amount": "$59.00", "product_type": "W", "card": "visa credit", "device_type": "missing", "customer_earlier_transactions": 2}, "raises": [{"label": "V294", "meaning": "anonymized feature engineered by Vesta", "value_text": "1", "typical_text": "0", "feature": "V294", "impact_log_odds": 0.2917}, {"label": "C13", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "1", "typical_text": "2", "feature": "C13", "impact_log_odds": 0.2434}, {"label": "V281", "meaning": "anonymized feature engineered by Vesta", "value_text": "2", "typical_text": "0", "feature": "V281", "impact_log_odds": 0.2195}, {"label": "card6", "meaning": "card type, debit or credit", "value_text": "equal to credit", "typical_text": null, "feature": "card6__credit", "impact_log_odds": 0.2083}, {"label": "D2", "meaning": "anonymized time gap in days, such as days since a previous transaction", "value_text": "0", "typical_text": "97", "feature": "D2", "impact_log_odds": 0.1997}], "lowers": [{"label": "V86", "meaning": "anonymized feature engineered by Vesta", "value_text": "2", "typical_text": "1", "feature": "V86", "impact_log_odds": -0.1279}, {"label": "TransactionAmt", "meaning": "transaction amount in USD", "value_text": "59", "typical_text": "68.97", "feature": "TransactionAmt", "impact_log_odds": -0.1149}, {"label": "C11", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "1", "typical_text": "1", "feature": "C11", "impact_log_odds": -0.0753}, {"label": "C1", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "2", "typical_text": "1", "feature": "C1", "impact_log_odds": -0.0677}, {"label": "M3", "meaning": "match check, such as whether the name on the card matches the address", "value_text": "equal to T", "typical_text": null, "feature": "M3__T", "impact_log_odds": -0.0573}], "v2": {"note": "This transaction is not flagged with a fraud score of 6.9%. The score is raised because the anonymized Vesta feature V294 is 1, which is higher than typical, and the anonymized count C13 is 1, which is lower than typical. Conversely, the score is lowered because the anonymized Vesta feature V86 is 2, which is higher than typical.", "words": 58, "checks": [{"label": "Numbers from the facts", "passed": true}, {"label": "Decision stated correctly", "passed": true}, {"label": "No banned wording", "passed": true}, {"label": "No unsupported judgments", "passed": true}, {"label": "One paragraph", "passed": true}, {"label": "Under 100 words", "passed": true}]}, "v1": {"note": "Decision: not flagged. Fraud score: 6.9%, higher than 93.0% of transactions. The score is a risk estimate, not proof.\n\nThe score is raised primarily by V294, an anonymized feature engineered by Vesta, along with C13, an anonymized count, and V281, another anonymized feature engineered by Vesta. Conversely, the score is lowered most strongly by V86, an anonymized feature engineered by Vesta.", "words": 61, "checks": [{"label": "Numbers from the facts", "passed": true}, {"label": "Decision stated correctly", "passed": true}, {"label": "No banned wording", "passed": true}, {"label": "Under 100 words", "passed": true}], "later_checks": [{"label": "No unsupported judgments", "passed": true, "found": []}, {"label": "One paragraph", "passed": false, "found": ["line break or copied label"]}, {"label": "No banned wording", "passed": false, "found": ["disclaimer"]}]}, "template": "Not flagged: fraud score 6.9%, higher than 93.0% of transactions. Main factors raising the score: V294 (1, typical 0), C13 (1, typical 2), V281 (2, typical 0). Main factor lowering it: V86 (2, typical 1)."}, {"transaction_id": 3483374, "outcome": "fraud missed", "fraud_score": 0.0048, "higher_than": 0.366, "flagged": false, "review_budget": "1%", "context": {"amount": "$36.50", "product_type": "W", "card": "visa debit", "device_type": "missing", "customer_earlier_transactions": 0}, "raises": [{"label": "C13", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "1", "typical_text": "2", "feature": "C13", "impact_log_odds": 0.1124}, {"label": "card1 frequency", "meaning": "how common this card1 value (payment card detail (anonymized code)) is", "value_text": "0.488% of training transactions", "typical_text": "0.154%", "feature": "card1__frequency", "impact_log_odds": 0.1058}, {"label": "V69", "meaning": "anonymized feature engineered by Vesta", "value_text": "0", "typical_text": "0", "feature": "V69", "impact_log_odds": 0.0773}, {"label": "M4", "meaning": "match check, such as whether the name on the card matches the address", "value_text": "not missing", "typical_text": null, "feature": "M4__missing", "impact_log_odds": 0.0717}, {"label": "C5", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "0", "typical_text": "0", "feature": "C5", "impact_log_odds": 0.0677}], "lowers": [{"label": "TransactionAmt", "meaning": "transaction amount in USD", "value_text": "36.50", "typical_text": "68.97", "feature": "TransactionAmt", "impact_log_odds": -0.2615}, {"label": "card5", "meaning": "payment card detail (anonymized code)", "value_text": "equal to 166.0", "typical_text": null, "feature": "card5__166.0", "impact_log_odds": -0.2467}, {"label": "card6", "meaning": "card type, debit or credit", "value_text": "not credit", "typical_text": null, "feature": "card6__credit", "impact_log_odds": -0.1055}, {"label": "C11", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "1", "typical_text": "1", "feature": "C11", "impact_log_odds": -0.0957}, {"label": "card5", "meaning": "payment card detail (anonymized code)", "value_text": "one of the values the model tracks separately", "typical_text": null, "feature": "card5__other", "impact_log_odds": -0.0747}], "v2": {"note": "The decision is not flagged with a fraud score of 0.5%, higher than 36.6% of transactions. The score was raised because C13 had a value of 1, which is lower than typical, and card1 frequency had a value of 0.488% of training transactions, which is higher than typical. Conversely, the score was lowered because TransactionAmt had a value of $36.50, which is lower than typical.", "words": 65, "checks": [{"label": "Numbers from the facts", "passed": true}, {"label": "Decision stated correctly", "passed": true}, {"label": "No banned wording", "passed": true}, {"label": "No unsupported judgments", "passed": true}, {"label": "One paragraph", "passed": true}, {"label": "Under 100 words", "passed": true}]}, "v1": {"note": "This transaction was not flagged with a fraud score of 0.5%, meaning it is higher than 36.6% of transactions. The score is raised primarily by the anonymized count C13 being 1 and the card1 frequency being 0.488%. The strongest factor lowering the risk estimate is the transaction amount of $36.50. This score is a risk estimate, not proof of fraud.", "words": 60, "checks": [{"label": "Numbers from the facts", "passed": true}, {"label": "Decision stated correctly", "passed": true}, {"label": "No banned wording", "passed": true}, {"label": "Under 100 words", "passed": true}], "later_checks": [{"label": "No unsupported judgments", "passed": true, "found": []}, {"label": "One paragraph", "passed": true, "found": []}, {"label": "No banned wording", "passed": false, "found": ["disclaimer"]}]}, "template": "Not flagged: fraud score 0.5%, higher than 36.6% of transactions. Main factors raising the score: C13 (1, typical 2), card1 frequency (0.488% of training transactions, typical 0.154%), V69 (0, typical 0). Main factor lowering it: TransactionAmt (36.50, typical 68.97)."}, {"transaction_id": 3527932, "outcome": "fraud missed", "fraud_score": 0.376, "higher_than": 0.9816, "flagged": false, "review_budget": "1%", "context": {"amount": "$59.00", "product_type": "W", "card": "mastercard credit", "device_type": "missing", "customer_earlier_transactions": 3}, "raises": [{"label": "V294", "meaning": "anonymized feature engineered by Vesta", "value_text": "2", "typical_text": "0", "feature": "V294", "impact_log_odds": 0.4507}, {"label": "C13", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "1", "typical_text": "2", "feature": "C13", "impact_log_odds": 0.3853}, {"label": "card6", "meaning": "card type, debit or credit", "value_text": "equal to credit", "typical_text": null, "feature": "card6__credit", "impact_log_odds": 0.3192}, {"label": "D2", "meaning": "anonymized time gap in days, such as days since a previous transaction", "value_text": "2", "typical_text": "97", "feature": "D2", "impact_log_odds": 0.255}, {"label": "V281", "meaning": "anonymized feature engineered by Vesta", "value_text": "2", "typical_text": "0", "feature": "V281", "impact_log_odds": 0.2363}], "lowers": [{"label": "TransactionAmt", "meaning": "transaction amount in USD", "value_text": "59", "typical_text": "68.97", "feature": "TransactionAmt", "impact_log_odds": -0.1034}, {"label": "dist1", "meaning": "distance between two locations, such as billing and shipping addresses", "value_text": "5", "typical_text": "9", "feature": "dist1", "impact_log_odds": -0.0927}, {"label": "card5", "meaning": "payment card detail (anonymized code)", "value_text": "one of the values the model tracks separately", "typical_text": null, "feature": "card5__other", "impact_log_odds": -0.0742}, {"label": "C11", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "1", "typical_text": "1", "feature": "C11", "impact_log_odds": -0.0736}, {"label": "card2", "meaning": "payment card detail (anonymized code)", "value_text": "one of the values the model tracks separately", "typical_text": null, "feature": "card2__other", "impact_log_odds": -0.0513}], "v2": {"note": "This transaction was not flagged with a fraud score of 37.6%. The score was raised by V294, an anonymized feature engineered by Vesta, having a value of 2, which is higher than typical. Additional upward pressure came from C13, an anonymized count, having a value of 1, which is lower than typical, and card6 being equal to credit. Conversely, the score was lowered by TransactionAmt, the transaction amount in USD, having a value of 59, which is lower than typical.", "words": 80, "checks": [{"label": "Numbers from the facts", "passed": true}, {"label": "Decision stated correctly", "passed": true}, {"label": "No banned wording", "passed": true}, {"label": "No unsupported judgments", "passed": true}, {"label": "One paragraph", "passed": true}, {"label": "Under 100 words", "passed": true}]}, "v1": {"note": "This transaction is not flagged and received a fraud score of 37.6%, which is higher than 98.2% of transactions. The score is raised primarily by the anonymized feature V294 being 2, the anonymized count C13 being 1, and the card type being credit. Conversely, the score is lowered most strongly by the transaction amount of $59.00. This score represents a risk estimate and not proof of fraud.", "words": 67, "checks": [{"label": "Numbers from the facts", "passed": true}, {"label": "Decision stated correctly", "passed": true}, {"label": "No banned wording", "passed": true}, {"label": "Under 100 words", "passed": true}], "later_checks": [{"label": "No unsupported judgments", "passed": true, "found": []}, {"label": "One paragraph", "passed": true, "found": []}, {"label": "No banned wording", "passed": false, "found": ["disclaimer"]}]}, "template": "Not flagged: fraud score 37.6%, higher than 98.2% of transactions. Main factors raising the score: V294 (2, typical 0), C13 (1, typical 2), card6 (equal to credit). Main factor lowering it: TransactionAmt (59, typical 68.97)."}, {"transaction_id": 3545162, "outcome": "fraud missed", "fraud_score": 0.005, "higher_than": 0.3843, "flagged": false, "review_budget": "1%", "context": {"amount": "$57.95", "product_type": "W", "card": "visa debit", "device_type": "missing", "customer_earlier_transactions": 8}, "raises": [{"label": "card1 frequency", "meaning": "how common this card1 value (payment card detail (anonymized code)) is", "value_text": "2.358% of training transactions", "typical_text": "0.154%", "feature": "card1__frequency", "impact_log_odds": 0.216}, {"label": "C9", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "58", "typical_text": "1", "feature": "C9", "impact_log_odds": 0.1812}, {"label": "card2 frequency", "meaning": "how common this card2 value (payment card detail (anonymized code)) is", "value_text": "8.201% of training transactions", "typical_text": "1.644%", "feature": "card2__frequency", "impact_log_odds": 0.1456}, {"label": "C1", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "98", "typical_text": "1", "feature": "C1", "impact_log_odds": 0.1306}, {"label": "C6", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "70", "typical_text": "1", "feature": "C6", "impact_log_odds": 0.129}], "lowers": [{"label": "C13", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "420", "typical_text": "2", "feature": "C13", "impact_log_odds": -0.4955}, {"label": "C14", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "88", "typical_text": "1", "feature": "C14", "impact_log_odds": -0.2671}, {"label": "V69", "meaning": "anonymized feature engineered by Vesta", "value_text": "1", "typical_text": "0", "feature": "V69", "impact_log_odds": -0.1894}, {"label": "C5", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "115", "typical_text": "0", "feature": "C5", "impact_log_odds": -0.1786}, {"label": "V90", "meaning": "anonymized feature engineered by Vesta", "value_text": "1", "typical_text": "0", "feature": "V90", "impact_log_odds": -0.1367}], "v2": {"note": "This transaction is not flagged with a fraud score of 0.5%, which is higher than 38.4% of transactions. The score is raised primarily because the card1 frequency value is 2.358% of training transactions, which is higher than typical, and the anonymized count C9 is 58, which is also higher than typical. Conversely, the score is lowered because the anonymized count C13 is 420, which is higher than typical.", "words": 68, "checks": [{"label": "Numbers from the facts", "passed": true}, {"label": "Decision stated correctly", "passed": true}, {"label": "No banned wording", "passed": true}, {"label": "No unsupported judgments", "passed": true}, {"label": "One paragraph", "passed": true}, {"label": "Under 100 words", "passed": true}]}, "v1": {"note": "Decision: not flagged. Fraud score: 0.5%, higher than 38.4% of transactions (risk estimate, not proof). The score was raised mainly by the card1 frequency value of 2.358% and the anonymized count C9 of 58. The score was lowered most strongly by the anonymized count C13 of 420.", "words": 47, "checks": [{"label": "Numbers from the facts", "passed": true}, {"label": "Decision stated correctly", "passed": true}, {"label": "No banned wording", "passed": true}, {"label": "Under 100 words", "passed": true}], "later_checks": [{"label": "No unsupported judgments", "passed": true, "found": []}, {"label": "One paragraph", "passed": false, "found": ["line break or copied label"]}, {"label": "No banned wording", "passed": false, "found": ["disclaimer"]}]}, "template": "Not flagged: fraud score 0.5%, higher than 38.4% of transactions. Main factors raising the score: card1 frequency (2.358% of training transactions, typical 0.154%), C9 (58, typical 1), card2 frequency (8.201% of training transactions, typical 1.644%). Main factor lowering it: C13 (420, typical 2)."}, {"transaction_id": 3479311, "outcome": "false alarm", "fraud_score": 0.9596, "higher_than": 0.9967, "flagged": true, "review_budget": "1%", "context": {"amount": "$6.39", "product_type": "C", "card": "mastercard credit", "device_type": "desktop", "customer_earlier_transactions": 2}, "raises": [{"label": "C1", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "41", "typical_text": "1", "feature": "C1", "impact_log_odds": 0.9304}, {"label": "V187", "meaning": "anonymized feature engineered by Vesta", "value_text": "5", "typical_text": "1", "feature": "V187", "impact_log_odds": 0.382}, {"label": "C8", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "7", "typical_text": "0", "feature": "C8", "impact_log_odds": 0.3764}, {"label": "C4", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "9", "typical_text": "0", "feature": "C4", "impact_log_odds": 0.3493}, {"label": "C12", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "12", "typical_text": "0", "feature": "C12", "impact_log_odds": 0.3155}], "lowers": [{"label": "TransactionAmt", "meaning": "transaction amount in USD", "value_text": "6.39", "typical_text": "68.97", "feature": "TransactionAmt", "impact_log_odds": -0.2925}, {"label": "V169", "meaning": "anonymized feature engineered by Vesta", "value_text": "4", "typical_text": "0", "feature": "V169", "impact_log_odds": -0.1291}, {"label": "id_19", "meaning": "anonymized identity field (a device, browser or network detail)", "value_text": "equal to 153.0", "typical_text": null, "feature": "id_19__153.0", "impact_log_odds": -0.0886}, {"label": "V207", "meaning": "anonymized feature engineered by Vesta", "value_text": "6.39", "typical_text": "0", "feature": "V207", "impact_log_odds": -0.0367}, {"label": "customer_prior_mean_amount", "meaning": "this customer's average earlier transaction amount in USD", "value_text": "6.39", "typical_text": "78.05", "feature": "customer_prior_mean_amount", "impact_log_odds": -0.0325}], "v2": {"note": "This transaction is flagged for review with a fraud score of 96.0%. The score is primarily raised by anonymized count C1 at 41, which is higher than typical, and V187 at 5, also higher than typical. Conversely, the score is lowered by the transaction amount of $6.39, which is lower than the typical $68.97.", "words": 54, "checks": [{"label": "Numbers from the facts", "passed": true}, {"label": "Decision stated correctly", "passed": true}, {"label": "No banned wording", "passed": true}, {"label": "No unsupported judgments", "passed": true}, {"label": "One paragraph", "passed": true}, {"label": "Under 100 words", "passed": true}]}, "v1": {"note": "This transaction was flagged for review with a fraud score of 96.0%, which is higher than 99.7% of transactions. The risk estimate was mainly raised by high values in anonymized count C1 at 41, anonymized feature V187 at 5, and anonymized count C8 at 7. These elevated indicators were partially counterbalanced by the low transaction amount of $6.39. The score is a risk estimate, not proof of fraud.", "words": 68, "checks": [{"label": "Numbers from the facts", "passed": true}, {"label": "Decision stated correctly", "passed": true}, {"label": "No banned wording", "passed": true}, {"label": "Under 100 words", "passed": true}], "later_checks": [{"label": "No unsupported judgments", "passed": false, "found": ["elevated", "high", "low"]}, {"label": "One paragraph", "passed": true, "found": []}, {"label": "No banned wording", "passed": false, "found": ["disclaimer"]}]}, "template": "Flagged for review: fraud score 96.0%, higher than 99.7% of transactions. Main factors raising the score: C1 (41, typical 1), V187 (5, typical 1), C8 (7, typical 0). Main factor lowering it: TransactionAmt (6.39, typical 68.97)."}, {"transaction_id": 3521974, "outcome": "false alarm", "fraud_score": 0.7802, "higher_than": 0.9906, "flagged": true, "review_budget": "1%", "context": {"amount": "$40.08", "product_type": "C", "card": "visa credit", "device_type": "desktop", "customer_earlier_transactions": 0}, "raises": [{"label": "C1", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "7", "typical_text": "1", "feature": "C1", "impact_log_odds": 0.6754}, {"label": "C13", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "1", "typical_text": "2", "feature": "C13", "impact_log_odds": 0.5854}, {"label": "V187", "meaning": "anonymized feature engineered by Vesta", "value_text": "4", "typical_text": "1", "feature": "V187", "impact_log_odds": 0.5483}, {"label": "C11", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "4", "typical_text": "1", "feature": "C11", "impact_log_odds": 0.436}, {"label": "V189", "meaning": "anonymized feature engineered by Vesta", "value_text": "3", "typical_text": "1", "feature": "V189", "impact_log_odds": 0.363}], "lowers": [{"label": "D13", "meaning": "anonymized time gap in days, such as days since a previous transaction", "value_text": "8", "typical_text": "0", "feature": "D13", "impact_log_odds": -0.3052}, {"label": "TransactionAmt", "meaning": "transaction amount in USD", "value_text": "40.08", "typical_text": "68.97", "feature": "TransactionAmt", "impact_log_odds": -0.1852}, {"label": "V45", "meaning": "anonymized feature engineered by Vesta", "value_text": "1", "typical_text": "1", "feature": "V45", "impact_log_odds": -0.0873}, {"label": "card3", "meaning": "payment card detail (anonymized code)", "value_text": "not 185.0", "typical_text": null, "feature": "card3__185.0", "impact_log_odds": -0.0805}, {"label": "DeviceInfo", "meaning": "device details", "value_text": "one of the values the model tracks separately", "typical_text": null, "feature": "DeviceInfo__other", "impact_log_odds": -0.0356}], "v2": {"note": "This transaction was flagged for review with a fraud score of 78.0%. The score was raised because C1 had a value of 7, which is higher than typical, C13 had a value of 1, and V187 had a value of 4, which is higher than typical. Conversely, the score was lowered because D13 had a value of 8, which is higher than typical.", "words": 63, "checks": [{"label": "Numbers from the facts", "passed": true}, {"label": "Decision stated correctly", "passed": true}, {"label": "No banned wording", "passed": true}, {"label": "No unsupported judgments", "passed": true}, {"label": "One paragraph", "passed": true}, {"label": "Under 100 words", "passed": true}]}, "v1": {"note": "This transaction is flagged for review with a fraud score of 78.0%. The risk is raised primarily by high values in anonymized counts C1 and C13, alongside elevated anonymized feature V187. Conversely, the score is lowered by the anonymized time gap D13 and the transaction amount of $40.08. This score represents a risk estimate and is not proof of fraud.", "words": 60, "checks": [{"label": "Numbers from the facts", "passed": true}, {"label": "Decision stated correctly", "passed": true}, {"label": "No banned wording", "passed": true}, {"label": "Under 100 words", "passed": true}], "later_checks": [{"label": "No unsupported judgments", "passed": false, "found": ["elevated", "high"]}, {"label": "One paragraph", "passed": true, "found": []}, {"label": "No banned wording", "passed": false, "found": ["disclaimer"]}]}, "template": "Flagged for review: fraud score 78.0%, higher than 99.1% of transactions. Main factors raising the score: C1 (7, typical 1), C13 (1, typical 2), V187 (4, typical 1). Main factor lowering it: D13 (8, typical 0)."}, {"transaction_id": 3545966, "outcome": "false alarm", "fraud_score": 0.9123, "higher_than": 0.9943, "flagged": true, "review_budget": "1%", "context": {"amount": "$9.47", "product_type": "C", "card": "mastercard credit", "device_type": "mobile", "customer_earlier_transactions": 1}, "raises": [{"label": "C1", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "11", "typical_text": "1", "feature": "C1", "impact_log_odds": 0.8651}, {"label": "C11", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "7", "typical_text": "1", "feature": "C11", "impact_log_odds": 0.3845}, {"label": "C4", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "5", "typical_text": "0", "feature": "C4", "impact_log_odds": 0.3699}, {"label": "C12", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "7", "typical_text": "0", "feature": "C12", "impact_log_odds": 0.3577}, {"label": "C8", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "5", "typical_text": "0", "feature": "C8", "impact_log_odds": 0.3175}], "lowers": [{"label": "TransactionAmt", "meaning": "transaction amount in USD", "value_text": "9.47", "typical_text": "68.97", "feature": "TransactionAmt", "impact_log_odds": -0.1933}, {"label": "V207", "meaning": "anonymized feature engineered by Vesta", "value_text": "9.47", "typical_text": "0", "feature": "V207", "impact_log_odds": -0.0568}, {"label": "card1", "meaning": "payment card detail (anonymized code)", "value_text": "grouped as 'other' (not one of the values the model tracks separately)", "typical_text": null, "feature": "card1__other", "impact_log_odds": -0.039}, {"label": "id_31", "meaning": "anonymized identity field (a device, browser or network detail)", "value_text": "grouped as 'other' (not one of the values the model tracks separately)", "typical_text": null, "feature": "id_31__other", "impact_log_odds": -0.0366}, {"label": "customer_prior_mean_amount", "meaning": "this customer's average earlier transaction amount in USD", "value_text": "9.47", "typical_text": "78.05", "feature": "customer_prior_mean_amount", "impact_log_odds": -0.033}], "v2": {"note": "This transaction is flagged for review with a fraud score of 91.2%. The score is raised because the anonymized counts C1, C11, and C4 are 11, 7, and 5, respectively, which are all higher than typical. Conversely, the score is lowered by the transaction amount of $9.47, which is lower than the typical $68.97.", "words": 54, "checks": [{"label": "Numbers from the facts", "passed": true}, {"label": "Decision stated correctly", "passed": true}, {"label": "No banned wording", "passed": true}, {"label": "No unsupported judgments", "passed": true}, {"label": "One paragraph", "passed": true}, {"label": "Under 100 words", "passed": true}]}, "v1": {"note": "Decision: flagged for review with a fraud score of 91.2%, which is higher than 99.4% of transactions. The score is raised primarily by high values in anonymized counts C1, C11, and C4. Conversely, the score is lowered most strongly by the low transaction amount of $9.47. This risk estimate is not proof of fraud.", "words": 54, "checks": [{"label": "Numbers from the facts", "passed": true}, {"label": "Decision stated correctly", "passed": true}, {"label": "No banned wording", "passed": true}, {"label": "Under 100 words", "passed": true}], "later_checks": [{"label": "No unsupported judgments", "passed": false, "found": ["high", "low"]}, {"label": "One paragraph", "passed": false, "found": ["line break or copied label"]}, {"label": "No banned wording", "passed": false, "found": ["disclaimer"]}]}, "template": "Flagged for review: fraud score 91.2%, higher than 99.4% of transactions. Main factors raising the score: C1 (11, typical 1), C11 (7, typical 1), C4 (5, typical 0). Main factor lowering it: TransactionAmt (9.47, typical 68.97)."}, {"transaction_id": 3551695, "outcome": "false alarm", "fraud_score": 0.8489, "higher_than": 0.9922, "flagged": true, "review_budget": "1%", "context": {"amount": "$76.54", "product_type": "C", "card": "visa debit", "device_type": "mobile", "customer_earlier_transactions": 20}, "raises": [{"label": "C1", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "8", "typical_text": "1", "feature": "C1", "impact_log_odds": 0.6968}, {"label": "C13", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "1", "typical_text": "2", "feature": "C13", "impact_log_odds": 0.6844}, {"label": "C11", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "6", "typical_text": "1", "feature": "C11", "impact_log_odds": 0.4079}, {"label": "C4", "meaning": "anonymized count, such as how many addresses are linked to the card", "value_text": "3", "typical_text": "0", "feature": "C4", "impact_log_odds": 0.3521}, {"label": "id_05", "meaning": "anonymized identity field (a device, browser or network detail)", "value_text": "-18", "typical_text": "0", "feature": "id_05", "impact_log_odds": 0.3484}], "lowers": [{"label": "D3", "meaning": "anonymized time gap in days, such as days since a previous transaction", "value_text": "164", "typical_text": "8", "feature": "D3", "impact_log_odds": -0.1468}, {"label": "D1", "meaning": "anonymized time gap in days, such as days since a previous transaction", "value_text": "164", "typical_text": "1", "feature": "D1", "impact_log_odds": -0.1337}, {"label": "card6", "meaning": "card type, debit or credit", "value_text": "not credit", "typical_text": null, "feature": "card6__credit", "impact_log_odds": -0.0699}, {"label": "V283", "meaning": "anonymized feature engineered by Vesta", "value_text": "0", "typical_text": "1", "feature": "V283", "impact_log_odds": -0.0468}, {"label": "card6", "meaning": "card type, debit or credit", "value_text": "grouped as 'other' (not one of the values the model tracks separately)", "typical_text": null, "feature": "card6__other", "impact_log_odds": -0.0363}], "v2": {"note": "This transaction is flagged for review with a fraud score of 84.9%. The score was raised because C1 (anonymized count, such as how many addresses are linked to the card) is 8 and C13 (anonymized count, such as how many addresses are linked to the card) is 1. The score was lowered because D3 (anonymized time gap in days, such as days since a previous transaction) is 164.", "words": 68, "checks": [{"label": "Numbers from the facts", "passed": true}, {"label": "Decision stated correctly", "passed": true}, {"label": "No banned wording", "passed": true}, {"label": "No unsupported judgments", "passed": true}, {"label": "One paragraph", "passed": true}, {"label": "Under 100 words", "passed": true}]}, "v1": {"note": "This transaction was flagged for review with a fraud score of 84.9%, placing it higher than 99.2% of transactions. The risk estimate was mainly raised by high anonymized counts C1 and C13. Conversely, the score was lowered by long anonymized time gaps D3 and D1. This score is a risk estimate and not proof of fraud.", "words": 56, "checks": [{"label": "Numbers from the facts", "passed": true}, {"label": "Decision stated correctly", "passed": true}, {"label": "No banned wording", "passed": true}, {"label": "Under 100 words", "passed": true}], "later_checks": [{"label": "No unsupported judgments", "passed": false, "found": ["high"]}, {"label": "One paragraph", "passed": true, "found": []}, {"label": "No banned wording", "passed": false, "found": ["disclaimer"]}]}, "template": "Flagged for review: fraud score 84.9%, higher than 99.2% of transactions. Main factors raising the score: C1 (8, typical 1), C13 (1, typical 2), C11 (6, typical 1). Main factor lowering it: D3 (164, typical 8)."}], "has_typical": true, "checks": {"overlap": [{"product": "other products", "identity": "identity data", "fraud_cases": 2219, "caught": 1452, "share_of_fraud": 0.546013779527559, "catch_rate": 0.6543488057683642}, {"product": "W", "identity": "no identity data", "fraud_cases": 1810, "caught": 236, "share_of_fraud": 0.4453740157480315, "catch_rate": 0.13038674033149172}, {"product": "other products", "identity": "no identity data", "fraud_cases": 35, "caught": 22, "share_of_fraud": 0.00861220472440945, "catch_rate": 0.6285714285714286}], "propagation": [{"group": "no earlier fraud", "transactions": 115818, "share_of_transactions": 0.980610966234294, "fraud_cases": 3083, "share_of_fraud": 0.7586122047244095, "fraud_rate": 0.02661935105078658, "catch_rate": 0.4479403178722024, "share_of_flags": 0.8484976724502751, "auc_within_group": 0.9240924824334581}, {"group": "customer had fraud in training", "transactions": 1957, "share_of_transactions": 0.01656958038405527, "fraud_cases": 962, "share_of_fraud": 0.23671259842519685, "fraud_rate": 0.4915687276443536, "catch_rate": 0.33783783783783783, "share_of_flags": 0.14811680067710536, "auc_within_group": 0.8556566616868125}, {"group": "no customer ID", "transactions": 333, "share_of_transactions": 0.002819453381650693, "fraud_cases": 19, "share_of_fraud": 0.004675196850393701, "fraud_rate": 0.057057057057057055, "catch_rate": 0.21052631578947367, "share_of_flags": 0.0033855268726195515, "auc_within_group": 0.8288635601743211}], "without_earlier_fraud": {"auc": 0.9238, "catch_rate_2pct": 0.446}}}</script>
+<script>
+(() => {
+  const data = JSON.parse(document.getElementById('page-data').textContent);
+  const S = data.summary;
+  const $ = (id) => document.getElementById(id);
+  const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const pct = (n, digits = 1) => (n == null ? '–' : `${(n * 100).toFixed(digits)}%`);
+  const auc = (n) => (n == null ? '–' : Number(n).toFixed(4));
+  const int = (n) => Number(n).toLocaleString('en-US');
+  const blob = (path) => `${data.repo_url}/blob/${data.branch}/${path}`;
+  const tree = (path) => `${data.repo_url}/tree/${data.branch}/${path}`;
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const TYPE_SLOT = { lightgbm: 1, random_forest: 2, decision_tree: 3, logistic_regression: 4 };
+
+  // ---------- tooltip: any element with data-tip shows it on hover or focus ----------
+  const tip = $('tip');
+  function showTip(html, x, y) {
+    tip.innerHTML = html;
+    tip.classList.add('show');
+    const box = tip.getBoundingClientRect();
+    const left = Math.min(Math.max(8, x + 14), window.innerWidth - box.width - 8);
+    const top = y + 16 + box.height > window.innerHeight ? y - box.height - 12 : y + 16;
+    tip.style.left = `${left}px`;
+    tip.style.top = `${top}px`;
+  }
+  function hideTip() { tip.classList.remove('show'); }
+  document.addEventListener('pointermove', (event) => {
+    const target = event.target.closest && event.target.closest('[data-tip]');
+    if (target) showTip(target.getAttribute('data-tip'), event.clientX, event.clientY);
+    else if (!event.target.closest || !event.target.closest('[data-crosshair]')) hideTip();
+  });
+  document.addEventListener('focusin', (event) => {
+    const target = event.target.closest && event.target.closest('[data-tip]');
+    if (!target) return;
+    const box = target.getBoundingClientRect();
+    showTip(target.getAttribute('data-tip'), box.right, box.top);
+  });
+  document.addEventListener('focusout', hideTip);
+
+  // ---------- header ----------
+  const links = [
+    ['Repository', data.repo_url],
+    ['Explanations notebook', blob('week-7/bm-fraud-explanations.ipynb')],
+    ['Analyst notes notebook', blob('week-7/bm-fraud-llm-explanations.ipynb')],
+    ['Week-by-week READMEs', `${data.repo_url}#how-to-review-this-repo`],
+  ];
+  if (data.report_url) links.unshift(['Final report', data.report_url]);
+  $('links').innerHTML = links.map(([label, href]) => `<a href="${href}">${label}</a>`).join('');
+
+  $('tldr').textContent = `Fraud teams can't check every card transaction by hand, so they need a model that puts the riskiest ones at the top of the list. ` +
+    `I built one with 590,540 real e-commerce transactions from Vesta, where only 3.5% are fraud. I compared logistic regression, decision trees, random forests and LightGBM ` +
+    `using time-ordered cross-validation, since a fraud model always scores future transactions, and LightGBM won every round. ` +
+    `On the most recent ${int(S.held_out_transactions)} transactions, which I held out and used only once, it reached an AUC of ${S.held_out_auc.toFixed(2)}. ` +
+    `If a team reviews the top 2% of transactions, it catches ${pct(S.caught_2pct, 0)} of all fraud, and ${pct(S.precision_2pct, 0)} of what it flags is fraud. ` +
+    `Its biggest blind spot is fraud with no device or identity details. I'd recommend a review budget of about 2% and retraining on a regular schedule. ` +
+    `I also had Gemini turn each flag's explanation into a short note for an analyst, with automatic checks that every note sticks to the facts.`;
+
+  const stat = (num, label, note) => `<div class="stat"><div class="num">${num}</div><div class="label">${label}</div><div class="note">${note}</div></div>`;
+  $('stats').innerHTML = [
+    stat(S.held_out_auc.toFixed(3), 'Held-out AUC', `${int(S.held_out_transactions)} transactions, used once`),
+    stat(pct(S.caught_2pct, 0), 'Fraud caught at 2%', `${int(S.caught_2pct_count)} of ${int(S.held_out_fraud)} fraud cases`),
+    stat(pct(S.precision_2pct, 0), 'Precision at 2%', 'of flagged transactions are fraud'),
+    stat(S.kaggle_private.toFixed(3), 'Kaggle private score', "AUC on Kaggle's hidden test labels"),
+    stat(`${S.notes_passed}<small> / ${S.notes_total}</small>`, 'Notes passing every check', `Gemini, prompt ${esc(data.llm.prompt_version)}`),
+  ].join('');
+
+  // ---------- small SVG helpers ----------
+  function svg(width, height, inner, label) {
+    return `<svg xmlns="${SVG_NS}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(label)}">${inner}</svg>`;
+  }
+  const text = (x, y, content, attrs = '') => `<text x="${x}" y="${y}" ${attrs}>${esc(content)}</text>`;
+  const chartWidth = (el) => Math.max(300, Math.round(el.clientWidth || 700));
+  const capital = (s) => (/^(id_|dist)/.test(s) ? String(s) : String(s).charAt(0).toUpperCase() + String(s).slice(1));
+
+  // ---------- 1. model comparison: a dot per model, rows grouped by week ----------
+  $('model-legend').innerHTML = Object.entries(data.model_types).map(([key, label]) =>
+    `<span><i style="background:var(--series-${TYPE_SLOT[key]})"></i>${esc(label)}</span>`).join('');
+
+  function renderModelChart() {
+    const el = $('model-chart');
+    const width = chartWidth(el);
+    const narrow = width < 560;
+    const labelW = narrow ? 128 : 250;
+    const right = narrow ? 40 : 64;
+    const rowH = 26, stageH = 30, top = 8;
+    const domain = [0.75, 0.95];
+    const x = (v) => labelW + ((v - domain[0]) / (domain[1] - domain[0])) * (width - labelW - right);
+    const rows = [];
+    let lastStage = null;
+    data.models.forEach((m) => {
+      if (m.stage !== lastStage) { rows.push({ stageRow: true, stage: m.stage, note: m.stage_note }); lastStage = m.stage; }
+      rows.push(m);
+    });
+    let y = top;
+    let marks = '';
+    rows.forEach((row) => {
+      if (row.stageRow) {
+        y += stageH;
+        marks += text(0, y - 9, narrow ? row.stage : `${row.stage}: ${row.note}`, 'font-size="12" font-weight="600" fill="var(--muted)"');
+        return;
+      }
+      y += rowH;
+      const cy = y - rowH / 2;
+      const name = data.model_types[row.model_type] + (row.final ? (narrow ? ' (final)' : ', final model') : '');
+      marks += text(narrow ? 6 : 12, cy + 4, name, `font-size="${narrow ? 12 : 13}" fill="var(--ink)"${row.final ? ' font-weight="600"' : ''}`);
+      marks += `<line x1="${x(domain[0])}" x2="${x(row.last_auc)}" y1="${cy}" y2="${cy}" stroke="var(--grid)" stroke-width="1"/>`;
+      const tipHtml = `<b>${esc(row.stage)}: ${esc(data.model_types[row.model_type])}${row.final ? ', final model' : ''}</b><br>${esc(row.features)}<br>` +
+        `AUC on the most recent 20%: <b>${auc(row.last_auc)}</b>` + (row.cv_auc ? `<br>Cross-validation AUC (used to choose): ${auc(row.cv_auc)}` : '') +
+        (row.final ? '<br>Tested once, no early stopping on these rows' : '');
+      const color = `var(--series-${TYPE_SLOT[row.model_type]})`;
+      if (row.final) marks += `<circle cx="${x(row.last_auc)}" cy="${cy}" r="10" fill="none" stroke="${color}" stroke-width="2"/>`;
+      marks += `<circle cx="${x(row.last_auc)}" cy="${cy}" r="6" fill="${color}" stroke="var(--surface)" stroke-width="2" tabindex="0" data-tip="${esc(tipHtml)}"/>`;
+      marks += `<circle cx="${x(row.last_auc)}" cy="${cy}" r="12" fill="transparent" data-tip="${esc(tipHtml)}"/>`;
+      if (row.model_type === 'lightgbm') marks += text(x(row.last_auc) + (row.final ? 15 : 11), cy + 4, auc(row.last_auc), 'font-size="12" font-weight="600" fill="var(--ink)"');
+    });
+    const height = y + 34;
+    let axis = '';
+    for (let v = domain[0]; v <= domain[1] + 1e-9; v += 0.05) {
+      axis += `<line x1="${x(v)}" x2="${x(v)}" y1="${top + 10}" y2="${y + 4}" stroke="var(--grid)" stroke-width="1"/>`;
+      axis += text(x(v), y + 20, v.toFixed(2), 'font-size="11.5" fill="var(--muted)" text-anchor="middle" style="font-variant-numeric:tabular-nums"');
+    }
+    axis += text(width - right, y + 33, 'AUC on the most recent 20% →', 'font-size="11.5" fill="var(--muted)" text-anchor="end"');
+    el.innerHTML = svg(width, height + 6, axis + marks, 'Dot chart of AUC by model and week');
+  }
+
+  const best = (stage) => data.models.filter((m) => m.stage === stage).sort((a, b) => b.last_auc - a.last_auc)[0];
+  const finalModel = data.models[data.models.length - 1];
+  $('model-finding').innerHTML = `<b>LightGBM had the best cross-validation score in Week 4 and Week 5</b>, ahead of the random forest, and both were well ahead of a single decision tree and logistic regression. ` +
+    `Adding the predictive categorical levels in Week 5 helped every model type. The final model, with Week 6's frequency and customer features, scored <b>${auc(finalModel.last_auc)}</b> on these rows. ` +
+    `That's the fairest number on the chart. Nothing about the final model was chosen using these rows, while the earlier weeks used them to compare and tune models (and LightGBM used them for early stopping). ` +
+    `It's within ${(0.9227 - finalModel.last_auc).toFixed(4)} of Week 3's all-column baseline, which had that advantage.`;
+
+  function renderModelTable() {
+    let html = '<table><thead><tr><th>Model</th><th>Features</th><th class="num">Cross-validation AUC<br>(used to choose)</th><th class="num">AUC, most recent 20%</th><th class="num">Fraud caught, top 1%</th><th class="num">Kaggle private / public</th></tr></thead><tbody>';
+    let lastStage = null;
+    data.models.forEach((m) => {
+      if (m.stage !== lastStage) { html += `<tr class="stage-row"><td colspan="6">${esc(m.stage)}: ${esc(m.stage_note)}</td></tr>`; lastStage = m.stage; }
+      const isBest = best(m.stage) === m;
+      html += `<tr${m.final ? ' class="chosen"' : ''}><td>${esc(data.model_types[m.model_type])}${isBest && !m.final ? ' <span class="tag accent">best</span>' : ''}${m.final ? ' <span class="tag accent">final</span>' : ''}</td>` +
+        `<td>${esc(m.features)}</td><td class="num">${auc(m.cv_auc)}</td><td class="num">${auc(m.last_auc)}</td><td class="num">${pct(m.caught_1pct)}</td>` +
+        `<td class="num">${m.kaggle ? `${m.kaggle.private.toFixed(4)} / ${m.kaggle.public.toFixed(4)}` : '–'}</td></tr>`;
+    });
+    html += '</tbody></table>';
+    $('model-table').innerHTML = html;
+  }
+
+  function renderExperimentTable() {
+    let html = '<table><thead><tr><th>Run</th><th>Features</th><th class="num">AUC</th><th class="num">PR-AUC</th><th class="num">Caught at 1%</th><th class="num">at 2%</th><th class="num">at 5%</th><th class="num">Training AUC</th></tr></thead><tbody>';
+    data.experiments.forEach((e) => {
+      html += `<tr${e.chosen ? ' class="chosen"' : ''}><td>${esc(e.run)}${e.chosen ? ' <span class="tag accent">chosen</span>' : ''}</td><td>${esc(e.label)}</td>` +
+        `<td class="num">${auc(e.auc)}</td><td class="num">${auc(e.pr_auc)}</td><td class="num">${pct(e.caught_1pct)}</td><td class="num">${pct(e.caught_2pct)}</td>` +
+        `<td class="num">${pct(e.caught_5pct)}</td><td class="num">${auc(e.train_auc)}</td></tr>`;
+    });
+    $('experiment-table').innerHTML = html + '</tbody></table>';
+  }
+
+  // ---------- 2. review budget curve ----------
+  $('curve-legend').innerHTML = [
+    ['var(--series-1)', 'Final model'], ['var(--muted)', 'Best possible'], ['var(--axis)', 'Random review'],
+  ].map(([color, label]) => `<span><i class="line" style="background:${color}"></i>${label}</span>`).join('');
+
+  function renderCurve() {
+    const el = $('curve-chart');
+    const width = chartWidth(el);
+    const height = Math.round(Math.min(360, Math.max(240, width * 0.62)));
+    const m = { top: 12, right: 18, bottom: 40, left: 44 };
+    const maxRate = 0.1;
+    const x = (v) => m.left + (v / maxRate) * (width - m.left - m.right);
+    const y = (v) => m.top + (1 - v) * (height - m.top - m.bottom);
+    const pts = [{ review_rate: 0, model_fraud_caught: 0, best_possible_fraud_caught: 0, random_fraud_caught: 0 }, ...data.curve];
+    const path = (key) => pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.review_rate).toFixed(1)},${y(p[key]).toFixed(1)}`).join('');
+    let grid = '';
+    [0, 0.25, 0.5, 0.75, 1].forEach((v) => {
+      grid += `<line x1="${m.left}" x2="${width - m.right}" y1="${y(v)}" y2="${y(v)}" stroke="${v === 0 ? 'var(--axis)' : 'var(--grid)'}" stroke-width="1"/>`;
+      grid += text(m.left - 8, y(v) + 4, `${v * 100}%`, 'font-size="11.5" fill="var(--muted)" text-anchor="end"');
+    });
+    [0, 0.02, 0.04, 0.06, 0.08, 0.1].forEach((v) => grid += text(x(v), height - m.bottom + 18, `${Math.round(v * 100)}%`, 'font-size="11.5" fill="var(--muted)" text-anchor="middle"'));
+    grid += text((m.left + width - m.right) / 2, height - 4, 'Share of transactions reviewed', 'font-size="11.5" fill="var(--muted)" text-anchor="middle"');
+    let lines = `<path d="${path('random_fraud_caught')}" fill="none" stroke="var(--axis)" stroke-width="1.5"/>`;
+    lines += `<path d="${path('best_possible_fraud_caught')}" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-linejoin="round"/>`;
+    lines += `<path d="${path('model_fraud_caught')}" fill="none" stroke="var(--series-1)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    [0.01, 0.02, 0.05].forEach((rate) => {
+      const p = data.curve.find((row) => Math.abs(row.review_rate - rate) < 1e-9);
+      if (!p) return;
+      lines += `<circle cx="${x(rate)}" cy="${y(p.model_fraud_caught)}" r="4.5" fill="var(--series-1)" stroke="var(--surface)" stroke-width="2"/>`;
+      lines += text(x(rate) + 6, y(p.model_fraud_caught) + 16, pct(p.model_fraud_caught, 0), 'font-size="12" font-weight="600" fill="var(--ink)"');
+    });
+    const overlay = `<line id="cross" x1="0" x2="0" y1="${m.top}" y2="${height - m.bottom}" stroke="var(--muted)" stroke-width="1" visibility="hidden"/>` +
+      `<rect data-crosshair x="${m.left}" y="${m.top}" width="${width - m.left - m.right}" height="${height - m.top - m.bottom}" fill="transparent"/>`;
+    el.innerHTML = svg(width, height, grid + lines + overlay, 'Line chart of fraud caught by review budget');
+    const svgEl = el.querySelector('svg');
+    const rect = el.querySelector('[data-crosshair]');
+    const cross = el.querySelector('#cross');
+    rect.addEventListener('pointermove', (event) => {
+      const box = svgEl.getBoundingClientRect();
+      const px = ((event.clientX - box.left) / box.width) * width;
+      const rate = ((px - m.left) / (width - m.left - m.right)) * maxRate;
+      const nearest = data.curve.reduce((a, b) => (Math.abs(b.review_rate - rate) < Math.abs(a.review_rate - rate) ? b : a));
+      cross.setAttribute('x1', x(nearest.review_rate)); cross.setAttribute('x2', x(nearest.review_rate)); cross.setAttribute('visibility', 'visible');
+      showTip(`<b>Reviewing the top ${pct(nearest.review_rate)}</b><br>Final model catches ${pct(nearest.model_fraud_caught)} of fraud, precision ${pct(nearest.model_precision)}<br>Best possible ${pct(nearest.best_possible_fraud_caught)} · random ${pct(nearest.random_fraud_caught)}`, event.clientX, event.clientY);
+    });
+    rect.addEventListener('pointerleave', () => { cross.setAttribute('visibility', 'hidden'); hideTip(); });
+  }
+
+  function renderThresholdTable() {
+    const names = { 'default threshold (0.5)': 'Default threshold (0.5)', 'review the top 1%': 'Review the top 1%', 'review the top 2%': 'Review the top 2%',
+                    'review the top 5%': 'Review the top 5%', 'best F1 (found after the fact)': 'Best F1 (found after the fact)' };
+    let html = '<table><thead><tr><th>Decision rule</th><th class="num">Flagged</th><th class="num">Caught</th><th class="num">False alarms</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">F1</th></tr></thead><tbody>';
+    data.thresholds.forEach((t) => {
+      html += `<tr${t.decision_rule === 'review the top 2%' ? ' class="chosen"' : ''}><td>${esc(names[t.decision_rule] || t.decision_rule)}</td><td class="num">${int(t.flagged)}</td>` +
+        `<td class="num">${int(t.fraud_caught)}</td><td class="num">${int(t.false_alarms)}</td><td class="num">${pct(t.precision)}</td><td class="num">${pct(t.recall)}</td><td class="num">${t.f1.toFixed(2)}</td></tr>`;
+    });
+    $('threshold-table').innerHTML = html + '</tbody></table>';
+  }
+  const t2 = data.thresholds.find((t) => t.decision_rule === 'review the top 2%');
+  const t1 = data.thresholds.find((t) => t.decision_rule === 'review the top 1%');
+  const t5 = data.thresholds.find((t) => t.decision_rule === 'review the top 5%');
+  const tBest = data.thresholds.find((t) => t.decision_rule.startsWith('best F1'));
+  const tDefault = data.thresholds[0];
+  const marginal = (a, b) => (b.fraud_caught - a.fraud_caught) / (b.flagged - a.flagged);
+  $('budget-finding').innerHTML = `<b>Each extra review catches less fraud.</b> Going from 1% to 2% adds ${int(t2.fraud_caught - t1.fraud_caught)} fraud cases for ${int(t2.flagged - t1.flagged)} more reviews, so ${pct(marginal(t1, t2), 0)} of the extra reviews are fraud. ` +
+    `Going from 2% to 5% adds ${int(t5.fraud_caught - t2.fraud_caught)} for ${int(t5.flagged - t2.flagged)} more, only ${pct(marginal(t2, t5), 0)}. ` +
+    `A 2% budget is also almost the best balance of precision and recall I could find (F1 ${t2.f1.toFixed(3)} vs. ${tBest.f1.toFixed(3)}). ` +
+    `Accuracy doesn't help here: always predicting "not fraud" is ${pct(1 - S.held_out_fraud / S.held_out_transactions)} accurate and catches nothing, while the default 0.5 threshold is ${pct(tDefault.accuracy)} accurate.`;
+
+  // ---------- 3. where it falls short: a dumbbell per group, 1% vs 2% budget ----------
+  const GAP_ORDER = ['product type', 'identity data', 'device type', 'card type', 'amount', 'customer history', 'card network'];
+  const gapNames = { 'product type': 'Product type', 'identity data': 'Identity data', 'device type': 'Device type', 'card type': 'Card type',
+                     amount: 'Amount', 'customer history': 'Customer history', 'card network': 'Card network' };
+  const gapState = { grouping: 'product type' };
+  $('gap-filters').innerHTML = GAP_ORDER.filter((g) => data.errors[g]).map((g) =>
+    `<button type="button" class="chip" data-grouping="${esc(g)}" aria-pressed="${g === gapState.grouping}">${gapNames[g]}</button>`).join('');
+  $('gap-filters').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-grouping]');
+    if (!button) return;
+    gapState.grouping = button.dataset.grouping;
+    $('gap-filters').querySelectorAll('[data-grouping]').forEach((b) => b.setAttribute('aria-pressed', b === button));
+    renderGap();
+  });
+  $('gap-legend').innerHTML = `<span><i style="background:var(--series-1)"></i>Reviewing the top 1%</span><span><i style="background:var(--series-2)"></i>Reviewing the top 2%</span>`;
+
+  function renderGap() {
+    const el = $('gap-chart');
+    const width = chartWidth(el);
+    const narrow = width < 560;
+    const groups = data.errors[gapState.grouping];
+    const labelW = narrow ? 120 : 210;
+    const right = 20, rowH = 32, top = 22;
+    const x = (v) => labelW + v * (width - labelW - right);
+    let body = '';
+    const overall = [[t1.recall, 'all fraud at 1%', 'var(--series-1)'], [t2.recall, 'at 2%', 'var(--series-2)']];
+    overall.forEach(([v, label], i) => {
+      body += `<line x1="${x(v)}" x2="${x(v)}" y1="${top - 6}" y2="${top + groups.length * rowH}" stroke="var(--axis)" stroke-width="1"/>`;
+      body += text(x(v) + (i ? 4 : -4), top - 9, `${label} ${pct(v, 0)}`, `font-size="11" fill="var(--muted)" text-anchor="${i ? 'start' : 'end'}"`);
+    });
+    groups.forEach((g, i) => {
+      const cy = top + i * rowH + rowH / 2;
+      const label = narrow ? g.group : `${g.group} (${int(g.fraud_cases)} fraud)`;
+      body += text(0, cy + 4, label, `font-size="${narrow ? 12 : 13}" fill="var(--ink)"`);
+      body += `<line x1="${x(g.rate_1pct)}" x2="${x(g.rate_2pct)}" y1="${cy}" y2="${cy}" stroke="var(--grid)" stroke-width="3" stroke-linecap="round"/>`;
+      const tipHtml = `<b>${esc(gapNames[gapState.grouping])}: ${esc(g.group)}</b><br>${int(g.fraud_cases)} fraud cases<br>Caught ${pct(g.rate_1pct)} at 1%, ${pct(g.rate_2pct)} at 2%`;
+      body += `<circle cx="${x(g.rate_1pct)}" cy="${cy}" r="6" fill="var(--series-1)" stroke="var(--surface)" stroke-width="2"/>`;
+      body += `<circle cx="${x(g.rate_2pct)}" cy="${cy}" r="6" fill="var(--series-2)" stroke="var(--surface)" stroke-width="2"/>`;
+      body += `<rect x="${labelW}" y="${cy - rowH / 2}" width="${width - labelW - right}" height="${rowH}" fill="transparent" tabindex="0" data-tip="${esc(tipHtml)}"/>`;
+    });
+    const bottom = top + groups.length * rowH;
+    [0, 0.25, 0.5, 0.75, 1].forEach((v) => body += text(x(v), bottom + 18, `${v * 100}%`, 'font-size="11.5" fill="var(--muted)" text-anchor="middle"'));
+    body += text(width - right, bottom + 34, 'Share of the group’s fraud caught →', 'font-size="11.5" fill="var(--muted)" text-anchor="end"');
+    el.innerHTML = svg(width, bottom + 40, body, `Catch rate by ${gapState.grouping}`);
+  }
+  const product = Object.fromEntries((data.errors['product type'] || []).map((g) => [g.group, g]));
+  const identity = Object.fromEntries((data.errors['identity data'] || []).map((g) => [g.group, g]));
+  if (product.W && identity['not available']) {
+    $('gap-finding').innerHTML = `<b>Product type W is the largest group of fraud, ${int(product.W.fraud_cases)} of ${int(S.held_out_fraud)} cases, but the model catches only ${pct(product.W.rate_1pct)} of it at 1% and ${pct(product.W.rate_2pct)} at 2%.</b> ` +
+      `Fraud with no identity data looks the same (${pct(identity['not available'].rate_1pct)} at 1%), and so does fraud with no device type. ` +
+      (data.checks ? 'The final checks below confirm these are the same transactions. ' : "The three groups are nearly the same size, so they're largely the same transactions. ") +
+      `Large amounts are also caught less often, which matters because they're the costliest fraud.`;
+  }
+
+  // ---------- 3b. the final checks ----------
+  function renderChecks() {
+    if (!data.checks) return;
+    $('checks').hidden = false;
+    const overlap = data.checks.overlap;
+    const w = overlap.find((r) => r.product === 'W');
+    const withId = overlap.find((r) => r.product !== 'W' && r.identity === 'identity data');
+    const otherNoId = overlap.find((r) => r.product !== 'W' && r.identity === 'no identity data');
+    const noIdTotal = overlap.filter((r) => r.identity === 'no identity data').reduce((sum, r) => sum + r.fraud_cases, 0);
+    let html = '<div class="table-wrap"><table><thead><tr><th>Held-out fraud</th><th class="num">Cases</th><th class="num">Caught at 2%</th></tr></thead><tbody>';
+    overlap.forEach((r) => { html += `<tr><td>${r.product === 'W' ? 'Product W' : 'Other products'}, ${esc(r.identity)}</td><td class="num">${int(r.fraud_cases)}</td><td class="num">${pct(r.catch_rate)}</td></tr>`; });
+    html += '</tbody></table></div>';
+    html += `<p class="finding">Every product W fraud case has no identity data, and ${pct(w.fraud_cases / noIdTotal)} of the fraud with no identity data is product W, so Week 7's three weak groups are the same transactions. ` +
+      `The model catches ${pct(w.catch_rate)} of it at 2%, against ${pct(withId.catch_rate)} for other products with identity data. The ${int(otherNoId.fraud_cases)} other-product cases without identity data were caught ${pct(otherNoId.catch_rate, 0)} of the time, but that's too few to say whether missing identity data alone is the cause.</p>`;
+    $('check-overlap').innerHTML = html;
+
+    const names = { 'no earlier fraud': 'No earlier fraud', 'customer had fraud in training': 'Had fraud in training', 'no customer ID': 'No customer ID' };
+    const prop = data.checks.propagation;
+    const had = prop.find((r) => r.group === 'customer had fraud in training');
+    const fresh = prop.find((r) => r.group === 'no earlier fraud');
+    const without = data.checks.without_earlier_fraud;
+    let html2 = '<div class="table-wrap"><table><thead><tr><th>Customer</th><th class="num">Transactions</th><th class="num">Fraud rate</th><th class="num">Caught at 2%</th><th class="num">AUC</th></tr></thead><tbody>';
+    prop.forEach((r) => { html2 += `<tr><td>${esc(names[r.group] || r.group)}</td><td class="num">${int(r.transactions)}</td><td class="num">${pct(r.fraud_rate)}</td><td class="num">${pct(r.catch_rate)}</td><td class="num">${Number(r.auc_within_group).toFixed(3)}</td></tr>`; });
+    html2 += '</tbody></table></div>';
+    html2 += `<p class="finding">${pct(had.share_of_fraud)} of the held-out fraud comes from customers who already had fraud in training, but the model catches <i>less</i> of it (${pct(had.catch_rate)}) than fraud from other customers (${pct(fresh.catch_rate)}). ` +
+      `Leaving those customers out, the AUC is ${without.auc.toFixed(4)} and the catch rate at 2% is ${pct(without.catch_rate_2pct)}, slightly better than with them. ` +
+      `So the results don't depend on recognizing known fraud accounts, and a feature built from a customer's confirmed earlier fraud could help.</p>`;
+    $('check-propagation').innerHTML = html2;
+  }
+
+  // ---------- 4. SHAP by feature group ----------
+  function renderShap() {
+    const el = $('shap-chart');
+    const width = chartWidth(el);
+    const narrow = width < 520;
+    const rows = data.shap_groups;
+    const labelW = narrow ? 150 : 210, right = 52, rowH = 30, top = 4;
+    const max = Math.max(...rows.map((r) => r.share));
+    const x = (v) => labelW + (v / max) * (width - labelW - right);
+    let body = '';
+    rows.forEach((r, i) => {
+      const cy = top + i * rowH + rowH / 2;
+      const mine = /Week [56]/.test(r.group);
+      body += text(0, cy + 4, capital(r.group), `font-size="${narrow ? 11.5 : 13}" fill="var(--ink)"${mine ? ' font-weight="600"' : ''}`);
+      const w = Math.max(2, x(r.share) - labelW);
+      const tipHtml = `<b>${esc(capital(r.group))}</b><br>${int(r.features)} features, ${pct(r.share)} of total SHAP importance`;
+      body += `<path d="M${labelW},${cy - 9} h${w - 4} a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h${-(w - 4)} z" fill="${mine ? 'var(--series-2)' : 'var(--series-1)'}" tabindex="0" data-tip="${esc(tipHtml)}"/>`;
+      body += text(labelW + w + 6, cy + 4, pct(r.share, 0), 'font-size="12" font-weight="600" fill="var(--ink)"');
+    });
+    el.innerHTML = `<div class="legend"><span><i style="background:var(--series-1)"></i>Vesta's columns</span><span><i style="background:var(--series-2)"></i>Features I built (Weeks 5–6)</span></div>` +
+      svg(width, top + rows.length * rowH + 6, body, 'Bar chart of SHAP importance by feature group');
+  }
+  function renderShapTable() {
+    let html = '<table><thead><tr><th>Feature</th><th>Group</th><th class="num">Share</th></tr></thead><tbody>';
+    data.shap_top.forEach((r) => { html += `<tr><td class="mono">${esc(r.feature)}</td><td>${esc(capital(r.group))}</td><td class="num">${pct(r.share)}</td></tr>`; });
+    $('shap-table').innerHTML = html + '</tbody></table>';
+  }
+
+  // ---------- 5. analyst notes explorer ----------
+  const OUTCOME_TEXT = {
+    'fraud caught': ['This was fraud, and the model caught it.', 'good'],
+    'fraud missed': ['This was fraud, and the model missed it.', 'bad'],
+    'false alarm': ['This was legitimate: a false alarm.', 'bad'],
+  };
+  const noteState = { filter: 'all', version: 'v2', selected: data.notes[0].transaction_id, revealed: new Set() };
+  $('llm-stage').textContent = `${data.llm.model}, temperature 0, prompt ${data.llm.prompt_version}`;
+  $('notes-intro').textContent = `A list of SHAP values is hard to read quickly, so for ${data.notes.length} held-out transactions I gave Gemini the facts behind each score and asked for a short note an analyst could read before investigating. ` +
+    `Gemini never sees whether a transaction was really fraud, since an analyst wouldn't know that either. Pick a transaction, read the note, then reveal what actually happened.`;
+
+  const filters = [['all', 'All 12'], ['flagged', 'Flagged (top 1%)'], ['passed', 'Not flagged']];
+  $('note-filters').innerHTML = filters.map(([key, label]) => `<button type="button" class="chip" data-filter="${key}" aria-pressed="${key === noteState.filter}">${label}</button>`).join('');
+  $('note-filters').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-filter]');
+    if (!button) return;
+    noteState.filter = button.dataset.filter;
+    $('note-filters').querySelectorAll('[data-filter]').forEach((b) => b.setAttribute('aria-pressed', b === button));
+    renderNoteList();
+  });
+  $('note-version').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-version]');
+    if (!button) return;
+    noteState.version = button.dataset.version;
+    $('note-version').querySelectorAll('[data-version]').forEach((b) => b.setAttribute('aria-pressed', b === button));
+    renderNoteDetail();
+  });
+
+  function noteRow(n) {
+    const outcome = noteState.revealed.has(n.transaction_id)
+      ? `<span class="tag ${OUTCOME_TEXT[n.outcome][1]}">${esc(n.outcome)}</span>` : '';
+    return `<li><button type="button" class="case-btn" data-id="${n.transaction_id}" aria-current="${n.transaction_id === noteState.selected}">
+      <span class="row1"><span class="tid">#${n.transaction_id}</span><span class="score">${pct(n.fraud_score)}</span></span>
+      <span class="meta"><span>${esc(n.context.amount)} · product ${esc(n.context.product_type)}</span>${outcome}</span></button></li>`;
+  }
+  function renderNoteList() {
+    const visible = data.notes.filter((n) => noteState.filter === 'all' || (noteState.filter === 'flagged') === n.flagged);
+    const flagged = visible.filter((n) => n.flagged).sort((a, b) => b.fraud_score - a.fraud_score);
+    const passed = visible.filter((n) => !n.flagged).sort((a, b) => b.fraud_score - a.fraud_score);
+    let html = '';
+    if (flagged.length) html += `<li class="group">Flagged for review</li>${flagged.map(noteRow).join('')}`;
+    if (passed.length) html += `<li class="group">Not flagged</li>${passed.map(noteRow).join('')}`;
+    $('case-list').innerHTML = html;
+  }
+  $('case-list').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-id]');
+    if (!button) return;
+    noteState.selected = Number(button.dataset.id);
+    renderNoteList();
+    renderNoteDetail();
+  });
+
+  function factsTable(n) {
+    const all = [...n.raises, ...n.lowers];
+    const max = Math.max(...all.map((r) => Math.abs(r.impact_log_odds)));
+    const row = (r, kind) => `<tr><td><span class="mono">${esc(r.label)}</span><span class="meaning">${esc(r.meaning)}</span></td>` +
+      `<td>${esc(r.value_text)}</td>${data.has_typical ? `<td>${esc(r.typical_text || '–')}</td>` : ''}` +
+      `<td class="push"><div class="bar ${kind}" style="width:${Math.max(4, (Math.abs(r.impact_log_odds) / max) * 100).toFixed(0)}%" role="img" aria-label="${kind === 'raise' ? 'raises' : 'lowers'} the score"></div></td></tr>`;
+    const cols = data.has_typical ? 4 : 3;
+    return `<div class="table-wrap facts"><table><thead><tr><th>Feature</th><th>This transaction</th>${data.has_typical ? '<th>Typical</th>' : ''}<th>Push on the score</th></tr></thead><tbody>` +
+      `<tr class="dir"><td colspan="${cols}">Raising the score, strongest first</td></tr>${n.raises.map((r) => row(r, 'raise')).join('')}` +
+      `<tr class="dir"><td colspan="${cols}">Lowering the score, strongest first</td></tr>${n.lowers.map((r) => row(r, 'lower')).join('')}</tbody></table></div>`;
+  }
+
+  function renderNoteDetail() {
+    const n = data.notes.find((note) => note.transaction_id === noteState.selected) || data.notes[0];
+    const c = n.context;
+    const decision = n.flagged ? `<span class="tag accent">flagged: in the top ${esc(n.review_budget)}</span>` : `<span class="tag">not flagged</span>`;
+    let html = `<div class="detail-head"><div class="eyebrow">Transaction #${n.transaction_id}</div>
+      <h3>Fraud score ${pct(n.fraud_score)}, higher than ${pct(n.higher_than)} of held-out transactions</h3>
+      <div class="checks">${decision}</div>
+      <div class="context">${esc(c.amount)} · product type ${esc(c.product_type)} · ${esc(c.card)} card · device ${esc(c.device_type)} · ${esc(c.customer_earlier_transactions)} earlier transactions from this customer</div></div>`;
+
+    let noteHtml = '';
+    if (noteState.version === 'template') {
+      noteHtml = `<div class="note-box"><p>${esc(n.template)}</p><div class="meta">A fixed sentence pattern built from the same facts, with no LLM. It's the fallback when there's no API key, and a point of comparison.</div></div>`;
+    } else {
+      const v = n[noteState.version];
+      const badges = v.checks.map((ch) => `<span class="tag ${ch.passed ? 'good' : 'bad'}">${ch.passed ? '✓' : '✗'} ${esc(ch.label)}</span>`).join('');
+      let later = '';
+      if (noteState.version === 'v1') {
+        const failed = v.later_checks.filter((ch) => !ch.passed);
+        later = failed.length
+          ? `<div class="later">Version 2's newer checks would flag: ${failed.map((ch) => `<span class="tag bad">✗ ${esc(ch.label)}${ch.found.length ? `: ${esc(ch.found.join(', '))}` : ''}</span>`).join(' ')}</div>`
+          : '<div class="later">This note also passes the checks added in version 2.</div>';
+      }
+      noteHtml = `<div class="note-box"><p>${esc(v.note).replace(/\n+/g, '<br>')}</p><div class="meta">${v.words} words · Gemini, prompt ${noteState.version}</div>
+        <div class="checks">${badges}</div>${later}</div>`;
+    }
+    html += `<div><p class="block-title">${noteState.version === 'template' ? 'Template note' : `Gemini's note, ${noteState.version === 'v2' ? 'version 2 (final)' : 'version 1'}`}</p>${noteHtml}</div>`;
+
+    const revealed = noteState.revealed.has(n.transaction_id);
+    const [outcomeText, outcomeKind] = OUTCOME_TEXT[n.outcome];
+    html += `<div class="reveal">${revealed
+      ? `<span class="tag ${outcomeKind}">${esc(n.outcome)}</span><span class="outcome">${esc(outcomeText)}</span>`
+      : '<button type="button" id="reveal-btn">Reveal what actually happened</button><span class="later">The note was written without knowing this.</span>'}</div>`;
+
+    html += `<div><p class="block-title">The facts Gemini received</p>${factsTable(n)}</div>`;
+    $('detail').innerHTML = html;
+    const reveal = $('reveal-btn');
+    if (reveal) reveal.addEventListener('click', () => { noteState.revealed.add(n.transaction_id); renderNoteList(); renderNoteDetail(); });
+  }
+
+  $('versions').innerHTML = [
+    ['Unsupported judgments', 'Version 1 said things like “high values in V45” without knowing what’s typical. The facts now include each feature’s typical value, notes can only say “higher or lower than typical”, and a check catches words like high, low and elevated.'],
+    ['“Other” misdescribed', 'My facts called values grouped as “other” a “less common value”, even debit cards, the most common type. The wording now says the model doesn’t track that value separately.'],
+    ['Copied labels', 'Some notes copied the facts’ “Decision: … Fraud score: …” layout. The prompt now asks for one paragraph of sentences, and a check catches labels and line breaks.'],
+    ['A repeated disclaimer', 'Every note ended with “this score is a risk estimate, not proof”. A review tool would show that once, so the prompt drops it and a check flags it.'],
+  ].map(([title, body]) => `<div class="card"><h3>${title}</h3><p>${body}</p></div>`).join('');
+  const v1Fails = data.notes.filter((n) => n.v1.later_checks.some((ch) => !ch.passed)).length;
+  $('notes-finding').innerHTML = `<b>All ${S.notes_total} version 2 notes passed all six checks</b>, and ${v1Fails} of ${data.notes.length} version 1 notes would have failed at least one of the newer checks. ` +
+    `Automatic checks catch number and format errors, but these meaning errors only showed up when I read the notes, so both were needed. ` +
+    `The notes are accurate, but they can't say much more than the template: most of Vesta's features are anonymized, so a note can say “C1 is 41 against a typical 1” but not what that means for the customer. ` +
+    `With named features, the same approach would be much more useful.` + (data.has_typical ? '' : ' <i>(The facts table shows typical values once week-7/results/shap_examples.json from the version 2 run is in the repo.)</i>');
+
+  // ---------- footer ----------
+  $('footer').innerHTML = `<p>Generated on ${esc(data.built)} by <code>week-8/results/build_results_page.py</code> from the result files saved in the repo: ` +
+    `the Week 4 and 5 tuning results, the Week 6 experiments and held-out evaluation, and the Week 7 evaluation, SHAP and error-analysis tables. ` +
+    `The notes come from <code>week-7/results/llm_notes_cache.json</code>, Gemini's saved responses, so the page calls no model. Week 3's baselines and the Kaggle scores are copied from the notebooks and the competition's Submissions page.</p>` +
+    `<p>Data: the IEEE-CIS Fraud Detection dataset from Vesta, used under Kaggle's competition rules and not redistributed here.</p>`;
+
+  // ---------- render, and redraw the charts when the width changes ----------
+  function renderCharts() { renderModelChart(); renderCurve(); renderGap(); renderShap(); }
+  renderModelTable(); renderExperimentTable(); renderThresholdTable(); renderShapTable(); renderChecks();
+  renderCharts(); renderNoteList(); renderNoteDetail();
+  let lastWidth = window.innerWidth;
+  window.addEventListener('resize', () => {
+    if (Math.abs(window.innerWidth - lastWidth) < 8) return;
+    lastWidth = window.innerWidth;
+    renderCharts();
+  });
+})();
+</script>
+</body>
+</html>
