@@ -19,6 +19,7 @@
         "label": "V45",
         "meaning": "anonymized feature engineered by Vesta",
         "value_text": "11",
+        "typical_text": "1",
         "feature": "V45",
         "impact_log_odds": 1.0425
       },
@@ -26,6 +27,7 @@
         "label": "C1",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "11",
+        "typical_text": "1",
         "feature": "C1",
         "impact_log_odds": 0.8604
       },
@@ -33,6 +35,7 @@
         "label": "C10",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "2",
+        "typical_text": "0",
         "feature": "C10",
         "impact_log_odds": 0.3958
       },
@@ -40,6 +43,7 @@
         "label": "C13",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "1",
+        "typical_text": "2",
         "feature": "C13",
         "impact_log_odds": 0.323
       },
@@ -47,6 +51,7 @@
         "label": "V44",
         "meaning": "anonymized feature engineered by Vesta",
         "value_text": "11",
+        "typical_text": "1",
         "feature": "V44",
         "impact_log_odds": 0.302
       }
@@ -56,6 +61,7 @@
         "label": "D4",
         "meaning": "anonymized time gap in days, such as days since a previous transaction",
         "value_text": "232",
+        "typical_text": "24",
         "feature": "D4",
         "impact_log_odds": -0.0767
       },
@@ -63,6 +69,7 @@
         "label": "D6",
         "meaning": "anonymized time gap in days, such as days since a previous transaction",
         "value_text": "232",
+        "typical_text": "0",
         "feature": "D6",
         "impact_log_odds": -0.0717
       },
@@ -70,6 +77,7 @@
         "label": "card6",
         "meaning": "card type, debit or credit",
         "value_text": "not credit",
+        "typical_text": null,
         "feature": "card6__credit",
         "impact_log_odds": -0.0683
       },
@@ -77,13 +85,15 @@
         "label": "D12",
         "meaning": "anonymized time gap in days, such as days since a previous transaction",
         "value_text": "232",
+        "typical_text": "0",
         "feature": "D12",
         "impact_log_odds": -0.0668
       },
       {
         "label": "card6",
         "meaning": "card type, debit or credit",
-        "value_text": "a less common value",
+        "value_text": "grouped as 'other' (not one of the values the model tracks separately)",
+        "typical_text": null,
         "feature": "card6__other",
         "impact_log_odds": -0.0424
       }
@@ -109,6 +119,7 @@
         "label": "C14",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "0",
+        "typical_text": "1",
         "feature": "C14",
         "impact_log_odds": 0.8543
       },
@@ -116,6 +127,7 @@
         "label": "C13",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "0",
+        "typical_text": "2",
         "feature": "C13",
         "impact_log_odds": 0.7424
       },
@@ -123,6 +135,7 @@
         "label": "id_05",
         "meaning": "anonymized identity field (a device, browser or network detail)",
         "value_text": "-23",
+        "typical_text": "0",
         "feature": "id_05",
         "impact_log_odds": 0.6041
       },
@@ -130,13 +143,15 @@
         "label": "card3",
         "meaning": "payment card detail (anonymized code)",
         "value_text": "equal to 185.0",
+        "typical_text": null,
         "feature": "card3__185.0",
         "impact_log_odds": 0.253
       },
       {
         "label": "addr2",
         "meaning": "billing country (anonymized code)",
-        "value_text": "one of the common values the model tracks",
+        "value_text": "one of the values the model tracks separately",
+        "typical_text": null,
         "feature": "addr2__other",
         "impact_log_odds": 0.249
       }
@@ -145,7 +160,8 @@
       {
         "label": "id_19",
         "meaning": "anonymized identity field (a device, browser or network detail)",
-        "value_text": "a less common value",
+        "value_text": "grouped as 'other' (not one of the values the model tracks separately)",
+        "typical_text": null,
         "feature": "id_19__other",
         "impact_log_odds": -0.1223
       },
@@ -153,6 +169,7 @@
         "label": "TransactionAmt",
         "meaning": "transaction amount in USD",
         "value_text": "49.66",
+        "typical_text": "68.97",
         "feature": "TransactionAmt",
         "impact_log_odds": -0.0817
       },
@@ -160,6 +177,7 @@
         "label": "V224",
         "meaning": "anonymized feature engineered by Vesta",
         "value_text": "2",
+        "typical_text": "0",
         "feature": "V224",
         "impact_log_odds": -0.0618
       },
@@ -167,13 +185,15 @@
         "label": "C1",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "2",
+        "typical_text": "1",
         "feature": "C1",
         "impact_log_odds": -0.0569
       },
       {
         "label": "DeviceInfo",
         "meaning": "device details",
-        "value_text": "one of the common values the model tracks",
+        "value_text": "one of the values the model tracks separately",
+        "typical_text": null,
         "feature": "DeviceInfo__other",
         "impact_log_odds": -0.0497
       }
@@ -199,6 +219,7 @@
         "label": "C1",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "21",
+        "typical_text": "1",
         "feature": "C1",
         "impact_log_odds": 1.1729
       },
@@ -206,6 +227,7 @@
         "label": "V45",
         "meaning": "anonymized feature engineered by Vesta",
         "value_text": "32",
+        "typical_text": "1",
         "feature": "V45",
         "impact_log_odds": 0.9976
       },
@@ -213,6 +235,7 @@
         "label": "C12",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "14",
+        "typical_text": "0",
         "feature": "C12",
         "impact_log_odds": 0.5483
       },
@@ -220,6 +243,7 @@
         "label": "C4",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "9",
+        "typical_text": "0",
         "feature": "C4",
         "impact_log_odds": 0.4308
       },
@@ -227,6 +251,7 @@
         "label": "C11",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "14",
+        "typical_text": "1",
         "feature": "C11",
         "impact_log_odds": 0.413
       }
@@ -236,6 +261,7 @@
         "label": "D12",
         "meaning": "anonymized time gap in days, such as days since a previous transaction",
         "value_text": "493",
+        "typical_text": "0",
         "feature": "D12",
         "impact_log_odds": -0.1154
       },
@@ -243,6 +269,7 @@
         "label": "id_02",
         "meaning": "anonymized identity field (a device, browser or network detail)",
         "value_text": "515,134",
+        "typical_text": "122,895",
         "feature": "id_02",
         "impact_log_odds": -0.1032
       },
@@ -250,6 +277,7 @@
         "label": "D4",
         "meaning": "anonymized time gap in days, such as days since a previous transaction",
         "value_text": "493",
+        "typical_text": "24",
         "feature": "D4",
         "impact_log_odds": -0.0638
       },
@@ -257,13 +285,15 @@
         "label": "D6",
         "meaning": "anonymized time gap in days, such as days since a previous transaction",
         "value_text": "493",
+        "typical_text": "0",
         "feature": "D6",
         "impact_log_odds": -0.0573
       },
       {
         "label": "card2",
         "meaning": "payment card detail (anonymized code)",
-        "value_text": "one of the common values the model tracks",
+        "value_text": "one of the values the model tracks separately",
+        "typical_text": null,
         "feature": "card2__other",
         "impact_log_odds": -0.0509
       }
@@ -289,6 +319,7 @@
         "label": "C1",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "15",
+        "typical_text": "1",
         "feature": "C1",
         "impact_log_odds": 1.1046
       },
@@ -296,6 +327,7 @@
         "label": "C11",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "6",
+        "typical_text": "1",
         "feature": "C11",
         "impact_log_odds": 0.3821
       },
@@ -303,6 +335,7 @@
         "label": "C8",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "8",
+        "typical_text": "0",
         "feature": "C8",
         "impact_log_odds": 0.3676
       },
@@ -310,6 +343,7 @@
         "label": "C13",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "2",
+        "typical_text": "2",
         "feature": "C13",
         "impact_log_odds": 0.3314
       },
@@ -317,6 +351,7 @@
         "label": "C4",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "4",
+        "typical_text": "0",
         "feature": "C4",
         "impact_log_odds": 0.3051
       }
@@ -326,6 +361,7 @@
         "label": "id_02",
         "meaning": "anonymized identity field (a device, browser or network detail)",
         "value_text": "928,686",
+        "typical_text": "122,895",
         "feature": "id_02",
         "impact_log_odds": -0.1012
       },
@@ -333,6 +369,7 @@
         "label": "customer_days_since_previous",
         "meaning": "days since this customer's previous transaction",
         "value_text": "0.029",
+        "typical_text": "1.54",
         "feature": "customer_days_since_previous",
         "impact_log_odds": -0.0815
       },
@@ -340,20 +377,23 @@
         "label": "card6",
         "meaning": "card type, debit or credit",
         "value_text": "not credit",
+        "typical_text": null,
         "feature": "card6__credit",
         "impact_log_odds": -0.0623
       },
       {
         "label": "card1",
         "meaning": "payment card detail (anonymized code)",
-        "value_text": "a less common value",
+        "value_text": "grouped as 'other' (not one of the values the model tracks separately)",
+        "typical_text": null,
         "feature": "card1__other",
         "impact_log_odds": -0.0376
       },
       {
         "label": "id_31",
         "meaning": "anonymized identity field (a device, browser or network detail)",
-        "value_text": "a less common value",
+        "value_text": "grouped as 'other' (not one of the values the model tracks separately)",
+        "typical_text": null,
         "feature": "id_31__other",
         "impact_log_odds": -0.0375
       }
@@ -379,6 +419,7 @@
         "label": "V294",
         "meaning": "anonymized feature engineered by Vesta",
         "value_text": "1",
+        "typical_text": "0",
         "feature": "V294",
         "impact_log_odds": 0.2917
       },
@@ -386,6 +427,7 @@
         "label": "C13",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "1",
+        "typical_text": "2",
         "feature": "C13",
         "impact_log_odds": 0.2434
       },
@@ -393,6 +435,7 @@
         "label": "V281",
         "meaning": "anonymized feature engineered by Vesta",
         "value_text": "2",
+        "typical_text": "0",
         "feature": "V281",
         "impact_log_odds": 0.2195
       },
@@ -400,6 +443,7 @@
         "label": "card6",
         "meaning": "card type, debit or credit",
         "value_text": "equal to credit",
+        "typical_text": null,
         "feature": "card6__credit",
         "impact_log_odds": 0.2083
       },
@@ -407,6 +451,7 @@
         "label": "D2",
         "meaning": "anonymized time gap in days, such as days since a previous transaction",
         "value_text": "0",
+        "typical_text": "97",
         "feature": "D2",
         "impact_log_odds": 0.1997
       }
@@ -416,6 +461,7 @@
         "label": "V86",
         "meaning": "anonymized feature engineered by Vesta",
         "value_text": "2",
+        "typical_text": "1",
         "feature": "V86",
         "impact_log_odds": -0.1279
       },
@@ -423,6 +469,7 @@
         "label": "TransactionAmt",
         "meaning": "transaction amount in USD",
         "value_text": "59",
+        "typical_text": "68.97",
         "feature": "TransactionAmt",
         "impact_log_odds": -0.1149
       },
@@ -430,6 +477,7 @@
         "label": "C11",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "1",
+        "typical_text": "1",
         "feature": "C11",
         "impact_log_odds": -0.0753
       },
@@ -437,6 +485,7 @@
         "label": "C1",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "2",
+        "typical_text": "1",
         "feature": "C1",
         "impact_log_odds": -0.0677
       },
@@ -444,6 +493,7 @@
         "label": "M3",
         "meaning": "match check, such as whether the name on the card matches the address",
         "value_text": "equal to T",
+        "typical_text": null,
         "feature": "M3__T",
         "impact_log_odds": -0.0573
       }
@@ -469,6 +519,7 @@
         "label": "C13",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "1",
+        "typical_text": "2",
         "feature": "C13",
         "impact_log_odds": 0.1124
       },
@@ -476,6 +527,7 @@
         "label": "card1 frequency",
         "meaning": "how common this card1 value (payment card detail (anonymized code)) is",
         "value_text": "0.488% of training transactions",
+        "typical_text": "0.154%",
         "feature": "card1__frequency",
         "impact_log_odds": 0.1058
       },
@@ -483,6 +535,7 @@
         "label": "V69",
         "meaning": "anonymized feature engineered by Vesta",
         "value_text": "0",
+        "typical_text": "0",
         "feature": "V69",
         "impact_log_odds": 0.0773
       },
@@ -490,6 +543,7 @@
         "label": "M4",
         "meaning": "match check, such as whether the name on the card matches the address",
         "value_text": "not missing",
+        "typical_text": null,
         "feature": "M4__missing",
         "impact_log_odds": 0.0717
       },
@@ -497,6 +551,7 @@
         "label": "C5",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "0",
+        "typical_text": "0",
         "feature": "C5",
         "impact_log_odds": 0.0677
       }
@@ -506,6 +561,7 @@
         "label": "TransactionAmt",
         "meaning": "transaction amount in USD",
         "value_text": "36.50",
+        "typical_text": "68.97",
         "feature": "TransactionAmt",
         "impact_log_odds": -0.2615
       },
@@ -513,6 +569,7 @@
         "label": "card5",
         "meaning": "payment card detail (anonymized code)",
         "value_text": "equal to 166.0",
+        "typical_text": null,
         "feature": "card5__166.0",
         "impact_log_odds": -0.2467
       },
@@ -520,6 +577,7 @@
         "label": "card6",
         "meaning": "card type, debit or credit",
         "value_text": "not credit",
+        "typical_text": null,
         "feature": "card6__credit",
         "impact_log_odds": -0.1055
       },
@@ -527,13 +585,15 @@
         "label": "C11",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "1",
+        "typical_text": "1",
         "feature": "C11",
         "impact_log_odds": -0.0957
       },
       {
         "label": "card5",
         "meaning": "payment card detail (anonymized code)",
-        "value_text": "one of the common values the model tracks",
+        "value_text": "one of the values the model tracks separately",
+        "typical_text": null,
         "feature": "card5__other",
         "impact_log_odds": -0.0747
       }
@@ -559,6 +619,7 @@
         "label": "V294",
         "meaning": "anonymized feature engineered by Vesta",
         "value_text": "2",
+        "typical_text": "0",
         "feature": "V294",
         "impact_log_odds": 0.4507
       },
@@ -566,6 +627,7 @@
         "label": "C13",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "1",
+        "typical_text": "2",
         "feature": "C13",
         "impact_log_odds": 0.3853
       },
@@ -573,6 +635,7 @@
         "label": "card6",
         "meaning": "card type, debit or credit",
         "value_text": "equal to credit",
+        "typical_text": null,
         "feature": "card6__credit",
         "impact_log_odds": 0.3192
       },
@@ -580,6 +643,7 @@
         "label": "D2",
         "meaning": "anonymized time gap in days, such as days since a previous transaction",
         "value_text": "2",
+        "typical_text": "97",
         "feature": "D2",
         "impact_log_odds": 0.255
       },
@@ -587,6 +651,7 @@
         "label": "V281",
         "meaning": "anonymized feature engineered by Vesta",
         "value_text": "2",
+        "typical_text": "0",
         "feature": "V281",
         "impact_log_odds": 0.2363
       }
@@ -596,6 +661,7 @@
         "label": "TransactionAmt",
         "meaning": "transaction amount in USD",
         "value_text": "59",
+        "typical_text": "68.97",
         "feature": "TransactionAmt",
         "impact_log_odds": -0.1034
       },
@@ -603,13 +669,15 @@
         "label": "dist1",
         "meaning": "distance between two locations, such as billing and shipping addresses",
         "value_text": "5",
+        "typical_text": "9",
         "feature": "dist1",
         "impact_log_odds": -0.0927
       },
       {
         "label": "card5",
         "meaning": "payment card detail (anonymized code)",
-        "value_text": "one of the common values the model tracks",
+        "value_text": "one of the values the model tracks separately",
+        "typical_text": null,
         "feature": "card5__other",
         "impact_log_odds": -0.0742
       },
@@ -617,13 +685,15 @@
         "label": "C11",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "1",
+        "typical_text": "1",
         "feature": "C11",
         "impact_log_odds": -0.0736
       },
       {
         "label": "card2",
         "meaning": "payment card detail (anonymized code)",
-        "value_text": "one of the common values the model tracks",
+        "value_text": "one of the values the model tracks separately",
+        "typical_text": null,
         "feature": "card2__other",
         "impact_log_odds": -0.0513
       }
@@ -649,6 +719,7 @@
         "label": "card1 frequency",
         "meaning": "how common this card1 value (payment card detail (anonymized code)) is",
         "value_text": "2.358% of training transactions",
+        "typical_text": "0.154%",
         "feature": "card1__frequency",
         "impact_log_odds": 0.216
       },
@@ -656,6 +727,7 @@
         "label": "C9",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "58",
+        "typical_text": "1",
         "feature": "C9",
         "impact_log_odds": 0.1812
       },
@@ -663,6 +735,7 @@
         "label": "card2 frequency",
         "meaning": "how common this card2 value (payment card detail (anonymized code)) is",
         "value_text": "8.201% of training transactions",
+        "typical_text": "1.644%",
         "feature": "card2__frequency",
         "impact_log_odds": 0.1456
       },
@@ -670,6 +743,7 @@
         "label": "C1",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "98",
+        "typical_text": "1",
         "feature": "C1",
         "impact_log_odds": 0.1306
       },
@@ -677,6 +751,7 @@
         "label": "C6",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "70",
+        "typical_text": "1",
         "feature": "C6",
         "impact_log_odds": 0.129
       }
@@ -686,6 +761,7 @@
         "label": "C13",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "420",
+        "typical_text": "2",
         "feature": "C13",
         "impact_log_odds": -0.4955
       },
@@ -693,6 +769,7 @@
         "label": "C14",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "88",
+        "typical_text": "1",
         "feature": "C14",
         "impact_log_odds": -0.2671
       },
@@ -700,6 +777,7 @@
         "label": "V69",
         "meaning": "anonymized feature engineered by Vesta",
         "value_text": "1",
+        "typical_text": "0",
         "feature": "V69",
         "impact_log_odds": -0.1894
       },
@@ -707,6 +785,7 @@
         "label": "C5",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "115",
+        "typical_text": "0",
         "feature": "C5",
         "impact_log_odds": -0.1786
       },
@@ -714,6 +793,7 @@
         "label": "V90",
         "meaning": "anonymized feature engineered by Vesta",
         "value_text": "1",
+        "typical_text": "0",
         "feature": "V90",
         "impact_log_odds": -0.1367
       }
@@ -739,6 +819,7 @@
         "label": "C1",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "41",
+        "typical_text": "1",
         "feature": "C1",
         "impact_log_odds": 0.9304
       },
@@ -746,6 +827,7 @@
         "label": "V187",
         "meaning": "anonymized feature engineered by Vesta",
         "value_text": "5",
+        "typical_text": "1",
         "feature": "V187",
         "impact_log_odds": 0.382
       },
@@ -753,6 +835,7 @@
         "label": "C8",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "7",
+        "typical_text": "0",
         "feature": "C8",
         "impact_log_odds": 0.3764
       },
@@ -760,6 +843,7 @@
         "label": "C4",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "9",
+        "typical_text": "0",
         "feature": "C4",
         "impact_log_odds": 0.3493
       },
@@ -767,6 +851,7 @@
         "label": "C12",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "12",
+        "typical_text": "0",
         "feature": "C12",
         "impact_log_odds": 0.3155
       }
@@ -776,6 +861,7 @@
         "label": "TransactionAmt",
         "meaning": "transaction amount in USD",
         "value_text": "6.39",
+        "typical_text": "68.97",
         "feature": "TransactionAmt",
         "impact_log_odds": -0.2925
       },
@@ -783,6 +869,7 @@
         "label": "V169",
         "meaning": "anonymized feature engineered by Vesta",
         "value_text": "4",
+        "typical_text": "0",
         "feature": "V169",
         "impact_log_odds": -0.1291
       },
@@ -790,6 +877,7 @@
         "label": "id_19",
         "meaning": "anonymized identity field (a device, browser or network detail)",
         "value_text": "equal to 153.0",
+        "typical_text": null,
         "feature": "id_19__153.0",
         "impact_log_odds": -0.0886
       },
@@ -797,6 +885,7 @@
         "label": "V207",
         "meaning": "anonymized feature engineered by Vesta",
         "value_text": "6.39",
+        "typical_text": "0",
         "feature": "V207",
         "impact_log_odds": -0.0367
       },
@@ -804,6 +893,7 @@
         "label": "customer_prior_mean_amount",
         "meaning": "this customer's average earlier transaction amount in USD",
         "value_text": "6.39",
+        "typical_text": "78.05",
         "feature": "customer_prior_mean_amount",
         "impact_log_odds": -0.0325
       }
@@ -829,6 +919,7 @@
         "label": "C1",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "7",
+        "typical_text": "1",
         "feature": "C1",
         "impact_log_odds": 0.6754
       },
@@ -836,6 +927,7 @@
         "label": "C13",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "1",
+        "typical_text": "2",
         "feature": "C13",
         "impact_log_odds": 0.5854
       },
@@ -843,6 +935,7 @@
         "label": "V187",
         "meaning": "anonymized feature engineered by Vesta",
         "value_text": "4",
+        "typical_text": "1",
         "feature": "V187",
         "impact_log_odds": 0.5483
       },
@@ -850,6 +943,7 @@
         "label": "C11",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "4",
+        "typical_text": "1",
         "feature": "C11",
         "impact_log_odds": 0.436
       },
@@ -857,6 +951,7 @@
         "label": "V189",
         "meaning": "anonymized feature engineered by Vesta",
         "value_text": "3",
+        "typical_text": "1",
         "feature": "V189",
         "impact_log_odds": 0.363
       }
@@ -866,6 +961,7 @@
         "label": "D13",
         "meaning": "anonymized time gap in days, such as days since a previous transaction",
         "value_text": "8",
+        "typical_text": "0",
         "feature": "D13",
         "impact_log_odds": -0.3052
       },
@@ -873,6 +969,7 @@
         "label": "TransactionAmt",
         "meaning": "transaction amount in USD",
         "value_text": "40.08",
+        "typical_text": "68.97",
         "feature": "TransactionAmt",
         "impact_log_odds": -0.1852
       },
@@ -880,6 +977,7 @@
         "label": "V45",
         "meaning": "anonymized feature engineered by Vesta",
         "value_text": "1",
+        "typical_text": "1",
         "feature": "V45",
         "impact_log_odds": -0.0873
       },
@@ -887,13 +985,15 @@
         "label": "card3",
         "meaning": "payment card detail (anonymized code)",
         "value_text": "not 185.0",
+        "typical_text": null,
         "feature": "card3__185.0",
         "impact_log_odds": -0.0805
       },
       {
         "label": "DeviceInfo",
         "meaning": "device details",
-        "value_text": "one of the common values the model tracks",
+        "value_text": "one of the values the model tracks separately",
+        "typical_text": null,
         "feature": "DeviceInfo__other",
         "impact_log_odds": -0.0356
       }
@@ -919,6 +1019,7 @@
         "label": "C1",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "11",
+        "typical_text": "1",
         "feature": "C1",
         "impact_log_odds": 0.8651
       },
@@ -926,6 +1027,7 @@
         "label": "C11",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "7",
+        "typical_text": "1",
         "feature": "C11",
         "impact_log_odds": 0.3845
       },
@@ -933,6 +1035,7 @@
         "label": "C4",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "5",
+        "typical_text": "0",
         "feature": "C4",
         "impact_log_odds": 0.3699
       },
@@ -940,6 +1043,7 @@
         "label": "C12",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "7",
+        "typical_text": "0",
         "feature": "C12",
         "impact_log_odds": 0.3577
       },
@@ -947,6 +1051,7 @@
         "label": "C8",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "5",
+        "typical_text": "0",
         "feature": "C8",
         "impact_log_odds": 0.3175
       }
@@ -956,6 +1061,7 @@
         "label": "TransactionAmt",
         "meaning": "transaction amount in USD",
         "value_text": "9.47",
+        "typical_text": "68.97",
         "feature": "TransactionAmt",
         "impact_log_odds": -0.1933
       },
@@ -963,20 +1069,23 @@
         "label": "V207",
         "meaning": "anonymized feature engineered by Vesta",
         "value_text": "9.47",
+        "typical_text": "0",
         "feature": "V207",
         "impact_log_odds": -0.0568
       },
       {
         "label": "card1",
         "meaning": "payment card detail (anonymized code)",
-        "value_text": "a less common value",
+        "value_text": "grouped as 'other' (not one of the values the model tracks separately)",
+        "typical_text": null,
         "feature": "card1__other",
         "impact_log_odds": -0.039
       },
       {
         "label": "id_31",
         "meaning": "anonymized identity field (a device, browser or network detail)",
-        "value_text": "a less common value",
+        "value_text": "grouped as 'other' (not one of the values the model tracks separately)",
+        "typical_text": null,
         "feature": "id_31__other",
         "impact_log_odds": -0.0366
       },
@@ -984,6 +1093,7 @@
         "label": "customer_prior_mean_amount",
         "meaning": "this customer's average earlier transaction amount in USD",
         "value_text": "9.47",
+        "typical_text": "78.05",
         "feature": "customer_prior_mean_amount",
         "impact_log_odds": -0.033
       }
@@ -1009,6 +1119,7 @@
         "label": "C1",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "8",
+        "typical_text": "1",
         "feature": "C1",
         "impact_log_odds": 0.6968
       },
@@ -1016,6 +1127,7 @@
         "label": "C13",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "1",
+        "typical_text": "2",
         "feature": "C13",
         "impact_log_odds": 0.6844
       },
@@ -1023,6 +1135,7 @@
         "label": "C11",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "6",
+        "typical_text": "1",
         "feature": "C11",
         "impact_log_odds": 0.4079
       },
@@ -1030,6 +1143,7 @@
         "label": "C4",
         "meaning": "anonymized count, such as how many addresses are linked to the card",
         "value_text": "3",
+        "typical_text": "0",
         "feature": "C4",
         "impact_log_odds": 0.3521
       },
@@ -1037,6 +1151,7 @@
         "label": "id_05",
         "meaning": "anonymized identity field (a device, browser or network detail)",
         "value_text": "-18",
+        "typical_text": "0",
         "feature": "id_05",
         "impact_log_odds": 0.3484
       }
@@ -1046,6 +1161,7 @@
         "label": "D3",
         "meaning": "anonymized time gap in days, such as days since a previous transaction",
         "value_text": "164",
+        "typical_text": "8",
         "feature": "D3",
         "impact_log_odds": -0.1468
       },
@@ -1053,6 +1169,7 @@
         "label": "D1",
         "meaning": "anonymized time gap in days, such as days since a previous transaction",
         "value_text": "164",
+        "typical_text": "1",
         "feature": "D1",
         "impact_log_odds": -0.1337
       },
@@ -1060,6 +1177,7 @@
         "label": "card6",
         "meaning": "card type, debit or credit",
         "value_text": "not credit",
+        "typical_text": null,
         "feature": "card6__credit",
         "impact_log_odds": -0.0699
       },
@@ -1067,13 +1185,15 @@
         "label": "V283",
         "meaning": "anonymized feature engineered by Vesta",
         "value_text": "0",
+        "typical_text": "1",
         "feature": "V283",
         "impact_log_odds": -0.0468
       },
       {
         "label": "card6",
         "meaning": "card type, debit or credit",
-        "value_text": "a less common value",
+        "value_text": "grouped as 'other' (not one of the values the model tracks separately)",
+        "typical_text": null,
         "feature": "card6__other",
         "impact_log_odds": -0.0363
       }
